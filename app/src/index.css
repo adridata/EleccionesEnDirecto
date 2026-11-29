@@ -275,7 +275,7 @@ code { font-size: .92em; }
 /* ======================= Pantallas grandes ======================= */
 /* La barra inferior hereda el ancho de la app: se declara en :root para que la vea aunque sea fija. */
 :root { --app-max: 640px; }
-.hemi { max-width: 680px; margin: 0 auto; }
+.hemi { max-width: 560px; margin: 0 auto; }
 
 /* Tablet: columna más ancha, listas a dos columnas, barra inferior. */
 @media (min-width: 700px) {
