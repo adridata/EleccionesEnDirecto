@@ -357,3 +357,11 @@ code { font-size: .92em; }
   .app { --app-max: 1480px; grid-template-columns: 232px minmax(0, 1fr); }
   .main { padding: 28px 48px; }
 }
+
+/* ---------- media de encuestas ---------- */
+.poll-avg { background: var(--sheet); border: 1px solid var(--rule); border-radius: 16px; padding: 16px 12px 12px; margin-bottom: 8px; }
+.avg-leaders { gap: 6px 22px; }
+.avg-range { font-size: 11.5px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.avg-rest .leader-n { color: var(--ink-2); }
+.rank li.is-avg { font-weight: 700; background: color-mix(in srgb, var(--ink) 5%, transparent); padding-left: 8px; padding-right: 8px; border-radius: 8px; }
+@media (min-width: 1024px) { .poll-avg { max-width: 760px; } }

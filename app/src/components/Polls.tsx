@@ -1,6 +1,20 @@
 import { useEffect, useMemo, useState } from 'react';
 import { fmtInt, fmtPct, type Catalog } from '../lib/model';
 import type { RichParty } from './Summary';
+import { Hemicycle } from './Hemicycle';
+
+/**
+ * Media ponderada de encuestas: cada una pesa la mitad por cada semana de antigüedad respecto al día de la votación
+ * y algo más si tiene más muestra (con tope, para que una muestra enorme no lo domine todo).
+ */
+const ELECTION_DAY = Date.parse('2026-11-29T00:00:00Z');
+const HALF_LIFE_DAYS = 7;
+const pollWeight = (p: { publicada: string; muestra?: number }) => {
+  const t = Date.parse(p.publicada);
+  const age = Number.isFinite(t) ? Math.max(0, (ELECTION_DAY - t) / 864e5) : 14;
+  const n = p.muestra ?? 1000;
+  return Math.pow(0.5, age / HALF_LIFE_DAYS) * Math.min(2, Math.max(0.6, Math.sqrt(n / 1000)));
+};
 
 /**
  * Antes había aquí un bloqueo horario por el art. 69.7 LOREG (difusión de sondeos por medios de comunicación
@@ -64,36 +78,53 @@ export function Polls({ live, liveStarted, mesasPct, cat, cur }: { live: RichPar
   const polls = useMemo(() => (data?.encuestas ?? []).filter(p => Array.isArray(p.partidos) && p.partidos.length), [data]);
 
   const rows = useMemo(() => {
-    const parties = new Map<string, { siglas: string; color: string; agr: string; items: { poll: Poll; r: [number, number] }[] }>();
+    const parties = new Map<string, { siglas: string; color: string; agr: string; items: { poll: Poll; r: [number, number]; voto?: number }[] }>();
     for (const poll of polls) for (const pp of poll.partidos) {
       const { agr, color } = resolve(pp);
       const row = parties.get(agr) ?? { siglas: pp.siglas, color, agr, items: [] };
-      row.items.push({ poll, r: range(pp.escanos) });
+      row.items.push({ poll, r: range(pp.escanos), voto: pp.voto });
       parties.set(agr, row);
     }
     const actual = new Map(live.map(p => [p.code, p.cargos]));
     return [...parties.values()]
       .map(r => {
-        const avg = r.items.reduce((a, i) => a + (i.r[0] + i.r[1]) / 2, 0) / r.items.length;
+        const wsum = r.items.reduce((a, i) => a + pollWeight(i.poll), 0);
+        const avg = r.items.reduce((a, i) => a + pollWeight(i.poll) * (i.r[0] + i.r[1]) / 2, 0) / wsum;
+        const withVote = r.items.filter(i => i.voto != null);
+        const vw = withVote.reduce((a, i) => a + pollWeight(i.poll), 0);
+        const avgVote = vw ? withVote.reduce((a, i) => a + pollWeight(i.poll) * (i.voto as number), 0) / vw : null;
+        const minSeat = Math.min(...r.items.map(i => i.r[0])), maxSeat = Math.max(...r.items.map(i => i.r[1]));
         const act = liveStarted ? actual.get(r.agr) ?? 0 : null;
         // Escala ampliada por partido: de un poco menos del mínimo a un poco más del máximo.
         const vals = [...r.items.flatMap(i => i.r), ...(act != null ? [act] : [])];
         const pad = Math.max(3, Math.round((Math.max(...vals) - Math.min(...vals)) * 0.15));
         const lo = Math.max(0, Math.min(...vals) - pad), hi = Math.max(...vals) + pad;
-        return { ...r, avg, actual: act, lo, hi };
+        return { ...r, avg, avgVote, minSeat, maxSeat, actual: act, lo, hi };
       })
       .sort((a, b) => b.avg - a.avg);
   }, [polls, resolve, live, liveStarted]);
 
 
+  // La media, redondeada; los escaños que faltan hasta 350 son de partidos que las encuestas no detallan.
+  const average = useMemo(() => {
+    const main = rows.map(r => ({ agr: r.agr, siglas: r.siglas, color: r.color, seats: Math.round(r.avg), min: r.minSeat, max: r.maxSeat, vote: r.avgVote, n: r.items.length }));
+    const used = main.reduce((a, m) => a + m.seats, 0);
+    return { main, rest: Math.max(0, 350 - used) };
+  }, [rows]);
+
   const ranking = useMemo(() => {
     if (!liveStarted) return [];
     const actual = new Map(live.map(p => [p.code, p.cargos]));
-    return polls.map(poll => {
+    const list: { poll: Pick<Poll, 'id' | 'encuestadora' | 'medio'>; mae: number; n: number; isAvg?: boolean }[] = polls.map(poll => {
       const errs = poll.partidos.map(pp => Math.abs(mid(pp.escanos) - (actual.get(resolve(pp).agr) ?? 0)));
       return { poll, mae: errs.reduce((a, b) => a + b, 0) / errs.length, n: errs.length };
-    }).sort((a, b) => a.mae - b.mae);
-  }, [polls, live, liveStarted, resolve]);
+    });
+    if (average.main.length) {
+      const errs = average.main.map(m => Math.abs(m.seats - (actual.get(m.agr) ?? 0)));
+      list.push({ poll: { id: 'media', encuestadora: 'Media de las encuestas', medio: '' }, mae: errs.reduce((a, b) => a + b, 0) / errs.length, n: errs.length, isAvg: true });
+    }
+    return list.sort((a, b) => a.mae - b.mae);
+  }, [polls, live, liveStarted, resolve, average]);
 
   if (!open) {
     return (
@@ -117,7 +148,33 @@ export function Polls({ live, liveStarted, mesasPct, cat, cur }: { live: RichPar
 
   return (
     <section className="polls">
-      <h2 className="sec">Lo que predecían las encuestas ({polls.length} {polls.length === 1 ? 'encuesta' : 'encuestas'})</h2>
+      <h2 className="sec">Media de las encuestas</h2>
+      <div className="poll-avg">
+        <Hemicycle groups={average.main.filter(m => m.seats > 0).map(m => ({ color: m.color, n: m.seats, label: m.siglas }))} total={350} majority={176} />
+        <ol className="leaders avg-leaders">
+          {average.main.map(m => (
+            <li key={m.agr} style={{ ['--pc' as string]: m.color }}>
+              <span className="leader-n">{m.seats}</span>
+              <span className="leader-s">{m.siglas}</span>
+              <span className="avg-range">{m.min === m.max ? `${m.min}` : `${m.min}–${m.max}`}{m.vote != null ? `, ${fmtPct(m.vote, 1)}` : ''}</span>
+            </li>
+          ))}
+          {average.rest ? (
+            <li className="avg-rest">
+              <span className="leader-n">{average.rest}</span>
+              <span className="leader-s">Resto</span>
+              <span className="avg-range">otros partidos</span>
+            </li>
+          ) : null}
+        </ol>
+        <p className="fine">
+          Media ponderada de {polls.length} encuestas: cada una pesa la mitad por cada semana de antigüedad y algo más si tiene más entrevistas.
+          Debajo de cada cifra, el rango entre la encuesta más baja y la más alta. Las encuestas recogidas solo detallan PP, PSOE y Vox; el resto de escaños son de los demás partidos.
+          Es una estimación aproximada, no una encuesta.
+        </p>
+      </div>
+
+      <h2 className="sec">Lo que predecía cada encuesta ({polls.length})</h2>
       <p className="fine polls-legend">
         Cada barra es la horquilla de una encuesta; la marca es la media.
         {liveStarted ? ` La línea negra es el escrutinio de hoy (${fmtPct(mesasPct, 1)} escrutado).` : ''}
@@ -156,7 +213,7 @@ export function Polls({ live, liveStarted, mesasPct, cat, cur }: { live: RichPar
           <h2 className="sec">Quién se acerca más</h2>
           <ol className="rank">
             {ranking.map(x => (
-              <li key={x.poll.id}>
+              <li key={x.poll.id} className={x.isAvg ? 'is-avg' : undefined}>
                 <span>{x.poll.encuestadora} <small>{x.poll.medio}</small></span>
                 <b>{x.mae.toLocaleString('es-ES', { maximumFractionDigits: 1 })} esc.</b>
               </li>
