@@ -2,8 +2,11 @@ import { useEffect, useMemo, useState } from 'react';
 import { fmtInt, fmtPct, type Catalog } from '../lib/model';
 import type { RichParty } from './Summary';
 
-/** Art. 69.7 LOREG: no se pueden publicar ni reproducir encuestas hasta el cierre de los colegios (20:00 peninsular). */
-export const EMBARGO_END = Date.parse('2026-11-29T19:00:00Z');
+/**
+ * Antes había aquí un bloqueo horario por el art. 69.7 LOREG (difusión de sondeos por medios de comunicación
+ * hasta el cierre de los colegios). Adri decidió abrir las previsiones: es una web personal, no un medio.
+ */
+export const EMBARGO_END = 0;
 const REFRESH_MS = 60_000;
 
 export interface PollParty { siglas: string; agr?: string; escanos: number | [number, number]; voto?: number }

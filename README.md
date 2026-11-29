@@ -51,7 +51,7 @@ Son endpoints no documentados y pueden cambiar sin aviso. Responden con `Access-
 
 La pestaña **Encuestas** lee `encuestas.json`, que está junto a la app (en la rama `gh-pages`; la fuente es `app/public/encuestas.json`). La app la vuelve a leer cada minuto.
 
-- **Embargo legal:** el art. 69.7 de la LOREG prohíbe publicar o reproducir encuestas desde cinco días antes de la votación hasta el cierre de los colegios. La app no muestra nada ni carga el fichero antes de las 20:00 (hora peninsular) del 29-N. **El fichero publicado debe seguir vacío hasta esa hora.**
+- **Art. 69.7 LOREG:** prohíbe la difusión de sondeos «por cualquier medio de comunicación» desde cinco días antes de la votación hasta el cierre de los colegios. Se discute si alcanza a webs personales. La app tuvo un bloqueo horario hasta las 20:00; se quitó el 29-N a petición del autor, que publica las previsiones en una web personal.
 - **Qué muestra:**
   - Por partido, la horquilla de escaños de cada encuesta, la media y, con el escrutinio en marcha, el resultado real.
   - Una clasificación de qué encuesta se acerca más (error medio por partido).
