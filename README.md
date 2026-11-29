@@ -4,8 +4,7 @@ App web instalable en el móvil (PWA en React) con el escrutinio provisional del
 
 ## Abrirla
 
-- **GitHub Pages** (recomendado): en *Settings → Pages*, elige *Deploy from a branch*, rama `ccr-67a1152d-5lta91` y carpeta `/docs`. Quedará en `https://adridata.github.io/EleccionesEnDirecto/`.
-- **Al momento, sin configurar nada:** `https://raw.githack.com/adridata/EleccionesEnDirecto/ccr-67a1152d-5lta91/docs/index.html`
+- **https://adridata.github.io/EleccionesEnDirecto/** (GitHub Pages, servida desde la rama `gh-pages`).
 - **Instalarla:** en iPhone, Safari → Compartir → *Añadir a pantalla de inicio*. En Android, Chrome → ⋮ → *Instalar aplicación*.
 - **Modo demo:** añade `?demo=2023` para ver la interfaz con el provisional de 2023.
 - `simple.html` es la primera versión: una sola página, solo el Congreso.
@@ -29,6 +28,7 @@ cd app
 npm install
 npm run dev      # desarrollo
 npm run build    # compila en ../docs
+npm run deploy   # compila y publica docs/ en la rama gh-pages (haz commit antes)
 ```
 
 ## Endpoints (deducidos del bundle de la web oficial)
