@@ -45,6 +45,33 @@ const add = (ok, t) => { rows.push([ok, t]); show(); };
       add(false, `${name}: el navegador la bloqueó (${e.name}: ${e.message})`);
     }
   }
+  const O = 'https://resultados.29neleccionesgenerales.es';
+  for (const [name, url, opts] of [
+    ['Con las cookies del navegador', URL_API, { credentials: 'include' }],
+    ['Fichero estático de la web oficial (manifest)', O + '/assets/manifest.json', {}],
+    ['Fichero estático de datos (shared-assets)', O + '/shared-assets/current.json', {}],
+    ['Catálogo de partidos', O + '/backend-difu/nomenclator/getPartidosColorAgrup', {}],
+  ]) {
+    try {
+      const r = await fetch(url, opts);
+      const txt = await r.text();
+      add(r.ok, `${name}: respuesta ${r.status}, ${txt.length} caracteres`);
+    } catch (e) {
+      add(false, `${name}: bloqueada (${e.message})`);
+    }
+  }
+  // Solo diagnóstico: desde un marco aislado el navegador envía «Origin: null» en lugar de esta web.
+  await new Promise(res => {
+    const f = document.createElement('iframe');
+    f.setAttribute('sandbox', 'allow-scripts');
+    f.style.display = 'none';
+    f.srcdoc = `<script>fetch(${JSON.stringify(URL_API)}).then(r=>r.text().then(t=>parent.postMessage({ok:r.ok,s:r.status,n:t.length},'*'))).catch(e=>parent.postMessage({ok:false,e:String(e)},'*'))<\/script>`;
+    let done = false;
+    const on = ev => { if (ev.source !== f.contentWindow || done) return; done = true; window.removeEventListener('message', on); const d = ev.data || {}; add(!!d.ok, d.ok ? `Desde un marco aislado (origen nulo): respuesta ${d.s}, ${d.n} caracteres` : `Desde un marco aislado (origen nulo): bloqueada (${d.e || d.s})`); res(); };
+    window.addEventListener('message', on);
+    setTimeout(() => { if (done) return; done = true; add(false, 'Desde un marco aislado: sin respuesta en 10 s'); res(); }, 10000);
+    document.body.append(f);
+  });
   try {
     await fetch(URL_API, { mode: 'no-cors' });
     add(true, 'Prueba sin CORS: el servidor de Interior responde (se llega a él, aunque quizá no deje leer los datos desde otra web)');
