@@ -16,7 +16,7 @@
       { "siglas": "JxCat", "agr": "42", "escanos": 5, "voto": 1.0 },
       { "siglas": "ADELANTE ANDALUCÍA", "agr": "4", "escanos": 4, "voto": 1.1 },
       { "siglas": "EAJ-PNV", "agr": "70", "escanos": 3, "voto": 4.7 },
-      { "siglas": "Compromís-FV", "escanos": 3, "voto": 1.1 },
+      { "siglas": "Compromís", "agr": "77", "escanos": 3, "voto": 1.1 },
       { "siglas": "BNG", "agr": "109", "escanos": 2, "voto": 1.1 },
       { "siglas": "SALF", "agr": "3", "escanos": 0, "voto": 1.1 }
     ]
