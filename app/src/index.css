@@ -365,3 +365,18 @@ code { font-size: .92em; }
 .avg-rest .leader-n { color: var(--ink-2); }
 .rank li.is-avg { font-weight: 700; background: color-mix(in srgb, var(--ink) 5%, transparent); padding-left: 8px; padding-right: 8px; border-radius: 8px; }
 @media (min-width: 1024px) { .poll-avg { max-width: 760px; } }
+
+/* ---------- escaños en juego ---------- */
+.terr-switch { margin-bottom: 14px; }
+.hunt-pick { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.hunt-pick button { border: 1px solid var(--rule); border-left: 5px solid var(--pc); border-radius: 8px; padding: 6px 10px; font-weight: 700; font-stretch: 85%; font-size: 14px; background: var(--sheet); }
+.hunt-pick button[aria-pressed='true'] { background: var(--ink); color: var(--paper); border-color: var(--ink); border-left-color: var(--pc); }
+.hunt-src { margin: 0 0 6px; }
+.hunt-list { list-style: none; margin: 0; padding: 0; }
+.hunt-list button { width: 100%; text-align: left; display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 10px 2px; border-bottom: 1px solid var(--rule); }
+.hl-name { font-weight: 650; }
+.hl-name small { font-weight: 500; color: var(--ink-2); margin-left: 4px; }
+.hl-num { font-weight: 800; font-stretch: 75%; font-size: 20px; font-variant-numeric: tabular-nums; color: var(--up); }
+.hl-num.down { color: var(--down); }
+.hl-sub { grid-column: 1 / -1; font-size: 12.5px; color: var(--ink-2); }
+@media (min-width: 1024px) { .hunt-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; } }

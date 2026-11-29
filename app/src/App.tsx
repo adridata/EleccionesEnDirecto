@@ -6,6 +6,7 @@ import congresoProv from './data/congreso-provincias.json';
 import type { ChamberId, RawScope } from './lib/types';
 import { Count, PartyList, rich, Seats } from './components/Summary';
 import { Territories } from './components/Territories';
+import { SeatHunt } from './components/SeatHunt';
 import { Detail } from './components/Detail';
 import { DataTab, Turnout } from './components/Extra';
 import { mediaHas, mediaScope, useMedia } from './lib/media';
@@ -40,6 +41,7 @@ export default function App() {
   const [tab, setTab] = useState<Tab>(init.tab);
   const [sel, setSel] = useState<string | null>(init.sel); // "nivel-codigo"
   const [pick, setPick] = useState<Pick>(FORCE_2023 ? 'y2023' : 'auto');
+  const [terrView, setTerrView] = useState<'lista' | 'escanos'>(new URLSearchParams(location.hash.slice(1)).get('v') === 'escanos' ? 'escanos' : 'lista');
   const [detailId, setDetailId] = useState<string | null>(null);
   const el = useElection(chamber, detailId);
   const cur = el.data?.cur ?? CUR_FALLBACK;
@@ -124,9 +126,10 @@ export default function App() {
     if (chamber !== 'congreso') p.set('c', chamber);
     if (tab !== 'resumen') p.set('t', tab);
     if (sel) p.set('p', sel);
+    if (tab === 'territorios' && terrView === 'escanos') p.set('v', 'escanos');
     const h = p.toString();
     history.replaceState(null, '', location.pathname + location.search + (h ? `#${h}` : ''));
-  }, [chamber, tab, sel]);
+  }, [chamber, tab, sel, terrView]);
 
   const checks = useMemo(() => {
     if (!liveNat || !el.data) return null;
@@ -259,7 +262,21 @@ export default function App() {
             {mode === 'y2023' && !offline && total && complete2023 < total ? (
               <p className="fine progress-note">Descargando los resultados completos de 2023: {complete2023} de {total}. Solo hace falta una vez; luego quedan guardados en el móvil.</p>
             ) : null}
-            <Territories circs={circs} chamber={chamber} cat={el.catalog} onOpen={open} />
+            <div className="seg small terr-switch" role="group" aria-label="Vista">
+              <button aria-pressed={terrView === 'lista'} onClick={() => setTerrView('lista')}>{chamber === 'congreso' ? 'Provincias' : 'Circunscripciones'}</button>
+              <button aria-pressed={terrView === 'escanos'} onClick={() => setTerrView('escanos')}>Escaños en juego</button>
+            </div>
+            {terrView === 'escanos' ? (
+              <SeatHunt
+                circs={circs}
+                chamber={chamber}
+                cat={el.catalog}
+                onOpen={open}
+                source={mode === 'y2023' ? 'los resultados oficiales de 2023' : `el escrutinio de hoy (${(liveNat?.mesasPct ?? 0).toLocaleString('es-ES', { maximumFractionDigits: 1 })} % escrutado)`}
+              />
+            ) : (
+              <Territories circs={circs} chamber={chamber} cat={el.catalog} onOpen={open} />
+            )}
           </>
         ) : tab === 'encuestas' ? (
           <>

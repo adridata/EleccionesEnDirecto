@@ -221,3 +221,40 @@ export const fmtTime = (iso: string | null) => {
   const d = new Date(iso);
   return isNaN(+d) ? null : d.toLocaleTimeString('es-ES', { timeZone: 'Europe/Madrid', hour: '2-digit', minute: '2-digit' });
 };
+
+// ---------- Escaños en juego: cuántos votos le faltan a un partido para ganar (o perder) un escaño ----------
+/**
+ * Se simula el reparto D'Hondt completo (con la barrera del 3 % sobre los votos válidos) sumando o restando votos
+ * al partido y se busca el mínimo necesario. Se supone que los votos ganados vienen de la abstención (suben los
+ * válidos), que los perdidos van a ella, y que los demás partidos no cambian. Los empates no se modelan.
+ */
+export function seatMargins(parties: { code: string; votos: number }[], seats: number, validos: number, code: string) {
+  const me = parties.find(p => p.code === code);
+  if (!me || !seats || !(me.votos >= 0)) return null;
+  const alloc = (delta: number) => dhondt(parties.map(p => (p.code === code ? { ...p, votos: p.votos + delta } : p)), seats, validos + delta).seats;
+  const base = dhondt(parties, seats, validos).seats;
+  const s = base[code] ?? 0;
+  const changed = (a: Record<string, number>, sign: 1 | -1) =>
+    Object.keys(a).find(k => k !== code && sign * ((a[k] ?? 0) - (base[k] ?? 0)) > 0) ?? null;
+
+  let gain: { votes: number; from: string | null } | null = null;
+  if (s < seats) {
+    // Búsqueda exponencial y después binaria del mínimo de votos que da un escaño más.
+    let hi = 1;
+    while ((alloc(hi)[code] ?? 0) <= s && hi < 1e9) hi *= 2;
+    let lo = hi > 1 ? hi / 2 : 0;
+    while (hi - lo > 1) { const mid = Math.floor((lo + hi) / 2); if ((alloc(mid)[code] ?? 0) > s) hi = mid; else lo = mid; }
+    if ((alloc(hi)[code] ?? 0) > s) gain = { votes: hi, from: changed(alloc(hi), -1) };
+  }
+  let lose: { votes: number; to: string | null } | null = null;
+  if (s > 0) {
+    // Máximo de votos que puede perder sin bajar de escaños.
+    if ((alloc(-me.votos)[code] ?? 0) >= s) lose = { votes: me.votos, to: null };
+    else {
+      let lo = 0, hi = me.votos;
+      while (hi - lo > 1) { const mid = Math.floor((lo + hi) / 2); if ((alloc(-mid)[code] ?? 0) >= s) lo = mid; else hi = mid; }
+      lose = { votes: lo, to: changed(alloc(-hi), 1) };
+    }
+  }
+  return { seats: s, votos: me.votos, gain, lose };
+}
