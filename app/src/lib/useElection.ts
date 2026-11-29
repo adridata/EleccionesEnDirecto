@@ -108,7 +108,7 @@ export function useElection(chamber: ChamberId, detailScopeId: string | null) {
       setLastFetch(new Date());
     } catch (e) {
       if ((e as Error).name !== 'AbortError') {
-        setError(navigator.onLine === false ? 'sin conexión a internet' : e instanceof TypeError ? 'no se puede conectar con la web de Interior' : (e as Error).message || 'error de red');
+        setError(navigator.onLine === false ? 'sin conexión a internet' : e instanceof TypeError ? 'Interior no permite leer sus datos desde otras webs' : (e as Error).message || 'error de red');
       }
     } finally {
       if (inflight.current === ac) setLoading(false);

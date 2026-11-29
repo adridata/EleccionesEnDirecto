@@ -29,7 +29,7 @@ export function Territories({ circs, chamber, cat, onOpen }: { circs: Scope[]; c
             <li key={s.key + s.nivel}>
               <button className={`terr-row${(s as { partial?: boolean }).partial ? ' partial' : ''}`} onClick={() => onOpen(s)}>
                 <span className="terr-name">{s.name}</span>
-                <span className="terr-pct">{(s as { partial?: boolean }).partial ? 'cargando 2023' : s.started ? fmtPct(s.mesasPct, 1) : ghost ? 'así en 2023' : '–'}</span>
+                <span className="terr-pct">{(s as { blocked?: boolean }).blocked ? 'sin datos' : (s as { partial?: boolean }).partial ? 'cargando 2023' : s.started ? fmtPct(s.mesasPct, 1) : ghost ? 'así en 2023' : '–'}</span>
                 <span className={`chips${ghost ? ' ghost' : ''}`} aria-label={ps.map(p => `${p.info.siglas} ${p.cargos}`).join(', ') || 'Sin escaños asignados'}>
                   {chips.map(ch => <i key={ch.k} style={ch.c ? { background: ch.c } : undefined} />)}
                 </span>

@@ -3,7 +3,7 @@ import { dhondt, fmtInt, fmtPct, partyInfo, senateRace, type Catalog, type Mode,
 import type { ChamberId } from '../lib/types';
 import { Count, ghostOf, PartyList, rich, Seats } from './Summary';
 
-export function Detail({ s, chamber, cat, mode, partial, onBack }: { s: Scope; chamber: ChamberId; cat: Catalog | null; mode: Mode; partial: boolean; onBack: () => void }) {
+export function Detail({ s, chamber, cat, mode, partial, blocked, onBack }: { s: Scope; chamber: ChamberId; cat: Catalog | null; mode: Mode; partial: boolean; blocked: boolean; onBack: () => void }) {
   const parties = rich(s, chamber, cat);
   const head = useRef<HTMLHeadingElement>(null);
   useEffect(() => { head.current?.focus(); window.scrollTo(0, 0); }, [s.key]);
@@ -15,7 +15,7 @@ export function Detail({ s, chamber, cat, mode, partial, onBack }: { s: Scope; c
         </button>
         <h2 ref={head} tabIndex={-1}>{s.name}</h2>
       </div>
-      {mode === 'y2023' && partial ? <p className="banner">Descargando el resultado completo de 2023 de {s.name}. Mientras tanto faltan los partidos que hoy no se presentan.</p> : null}
+      {mode === 'y2023' && partial ? <p className="banner">{blocked ? `El resultado de 2023 de ${s.name} no está disponible: Interior no permite leer su API desde esta web.` : `Descargando el resultado completo de 2023 de ${s.name}. Mientras tanto faltan los partidos que hoy no se presentan.`}</p> : null}
       <Count s={s} mode={mode} />
       <Seats s={s} parties={parties} chamber={chamber} national={false} mode={mode} ghost={ghostOf(s, chamber, cat)} />
       {chamber === 'congreso' ? <LastSeat s={s} chamber={chamber} cat={cat} live={mode === 'live'} /> : mode === 'live' ? <SenateBallot s={s} cat={cat} /> : <p className="fine">De 2023 la API solo da los senadores por partido, no los votos de cada candidato.</p>}

@@ -58,14 +58,15 @@ export default function App() {
   // Solo se descarga cuando hace falta: al abrir la lista de provincias o una provincia concreta.
   useEffect(() => {
     // Hace falta 2023 en la vista de 2023 y también en la vista previa de hoy, mientras no hay escrutinio.
-    if ((mode !== 'y2023' && liveStarted) || !rawCircs?.length) return;
+    // Se espera a tener respuesta de Interior: sin ella no se sabe si hay escrutinio (ni se puede descargar nada).
+    if (!el.data || (mode !== 'y2023' && liveStarted) || !rawCircs?.length) return;
     if (sel) {
       const one = rawCircs.filter(c => `${c.nivel}-${c.codigo}` === sel);
       if (one.length) el.ensure2023(chamber, one);
     } else if (tab === 'territorios') {
       el.ensure2023(chamber, rawCircs);
     }
-  }, [mode, liveStarted, chamber, rawCircs, sel, tab, el.ensure2023]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [mode, liveStarted, chamber, rawCircs, sel, tab, el.ensure2023, el.data]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const { circs, complete2023 } = useMemo(() => {
     const list = rawCircs ?? [];
@@ -83,10 +84,10 @@ export default function App() {
     const out = list.map(c => {
       const full = el.get2023(chamber, c);
       if (full) n++;
-      return { ...normalize(full ?? c, cur, 'y2023'), partial: !full };
+      return { ...normalize(full ?? c, cur, 'y2023'), partial: !full, blocked: !full && offline };
     });
     return { circs: out as Scope[], complete2023: n };
-  }, [rawCircs, mode, cur, chamber, el.get2023, liveStarted]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [rawCircs, mode, cur, chamber, el.get2023, liveStarted, offline]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Reparto de 2023 para la vista previa del hemiciclo nacional (solo en «Hoy» y sin escrutinio).
   const ghostNat = useMemo(() => {
@@ -124,6 +125,17 @@ export default function App() {
     return runChecks(chamber, liveNat, all, el.catalog, el.data.regress);
   }, [liveNat, el.data, el.catalog, selected, chamber, mode, cur]);
 
+  const [toast, setToast] = useState<string | null>(null);
+  const share = async () => {
+    const url = location.origin + location.pathname;
+    const data = { title: '29-N: Congreso y Senado', text: 'Resultados de 2023, encuestas y reparto de escaños del 29-N.', url };
+    try {
+      if (navigator.share) { await navigator.share(data); return; }
+      await navigator.clipboard.writeText(url);
+      setToast('Enlace copiado');
+    } catch { /* el usuario canceló */ }
+    window.setTimeout(() => setToast(null), 2500);
+  };
   const switchChamber = (c: ChamberId) => { setChamber(c); setSel(null); };
   const open = (s: Scope) => setSel(`${s.nivel}-${s.key}`);
   const goTab = (t: Tab) => { setTab(t); setSel(null); window.scrollTo(0, 0); };
@@ -138,6 +150,11 @@ export default function App() {
       <header className="top">
         <div className="top-row">
           <h1>29-N <span>Generales</span></h1>
+          <button className="refresh share" onClick={share} aria-label="Compartir la web">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+              <path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
           <button className="refresh" onClick={() => el.refresh()} aria-label="Actualizar ahora" disabled={el.loading}>
             <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" className={el.loading ? 'spin' : ''}>
               <path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
@@ -170,20 +187,21 @@ export default function App() {
         {mode === 'y2023' && (sel || tab === 'resumen' || tab === 'territorios') ? (
           <div className="stamp" role="note">
             <b>Resultados de 2023, no de hoy.</b> Generales del 23 de julio de 2023, resultado oficial tras el escrutinio general.
-            {pick === 'auto' && !liveStarted ? ' La app cambiará sola al escrutinio de hoy en cuanto empiece (hacia las 21:00).' : ''}
+            {pick === 'auto' && !liveStarted && !offline ? ' La app cambiará sola al escrutinio de hoy en cuanto empiece (hacia las 21:00).' : ''}
           </div>
         ) : null}
         {offline ? (
           <p className="banner">
-            No se pueden leer los datos de Interior desde esta web ({el.error}). Mientras tanto ves la estructura y la vista previa incluidas en la app.
-            Se reintenta cada 30 s. Puedes seguir el escrutinio en la <a href="https://resultados.29neleccionesgenerales.es" target="_blank" rel="noopener noreferrer">web oficial</a>.
+            <b>El escrutinio en directo no se puede ver aquí:</b> el Ministerio del Interior no permite que otras webs lean sus datos.
+            Síguelo en la <a href="https://resultados.29neleccionesgenerales.es" target="_blank" rel="noopener noreferrer">web oficial de resultados</a>.
+            Aquí tienes los resultados de 2023, cómo se reparte cada cámara y, desde las 20:00, las encuestas. La app lo sigue intentando cada 30 s por si cambia.
           </p>
         ) : null}
         {el.data?.regress && mode === 'live' ? <p className="banner">La fuente ha enviado un escrutinio con menos mesas que el anterior. Se mantiene el dato previo hasta que se corrija.</p> : null}
         {!nat ? (
           <p className="empty">{el.error ? `No se pueden cargar los datos: ${el.error}. Se reintentará en ${POLL_MS / 1000} s.` : 'Cargando…'}</p>
         ) : selected ? (
-          <Detail s={selected} chamber={chamber} cat={el.catalog} mode={mode} partial={!!selected.partial} onBack={() => setSel(null)} />
+          <Detail s={selected} chamber={chamber} cat={el.catalog} mode={mode} partial={!!selected.partial} blocked={offline} onBack={() => setSel(null)} />
         ) : tab === 'resumen' ? (
           <>
             {mode === 'live' && !liveStarted ? (
@@ -201,7 +219,10 @@ export default function App() {
             {mode === 'live' && !liveStarted && circs.some(c => (c as Scope & { ghostParties?: unknown[] }).ghostParties?.length) ? (
               <p className="fine progress-note">Vista previa: en tenue, los escaños que sacó cada partido en 2023. Se sustituyen por los de hoy en cuanto empiece el escrutinio.</p>
             ) : null}
-            {mode === 'y2023' && total && complete2023 < total ? (
+            {mode === 'y2023' && offline && complete2023 < total ? (
+              <p className="fine progress-note">El resultado de 2023 de cada provincia se descarga de la API de Interior, que no permite leerla desde esta web. El total nacional sí está incluido en la app.</p>
+            ) : null}
+            {mode === 'y2023' && !offline && total && complete2023 < total ? (
               <p className="fine progress-note">Descargando los resultados completos de 2023: {complete2023} de {total}. Solo hace falta una vez; luego quedan guardados en el móvil.</p>
             ) : null}
             <Territories circs={circs} chamber={chamber} cat={el.catalog} onOpen={open} />
@@ -217,6 +238,11 @@ export default function App() {
           <DataTab checks={checks} started={liveStarted} />
         )}
       </main>
+
+      <footer className="about">
+        Web personal y no oficial, sin relación con el Ministerio del Interior. Los datos se leen de su web de resultados cuando lo permite; los resultados válidos son los que proclaman las juntas electorales.
+      </footer>
+      {toast ? <div className="toast" role="status">{toast}</div> : null}
 
       <nav className="tabs" aria-label="Secciones">
         {([
