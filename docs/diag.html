@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diagnóstico de conexión</title>
+<style>
+  :root { --bg: #f6f7f5; --ink: #1d2026; --mut: #5d626c; --ok: #1f6f43; --ko: #a0262b; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #16181c; --ink: #eceef1; --mut: #a0a5ae; --ok: #6fd49b; --ko: #ff8a85; } }
+  body { margin: 0; padding: 20px 16px; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
+  h1 { font-size: 22px; margin: 0 0 6px; }
+  p { color: var(--mut); margin: 0 0 16px; }
+  ol { padding-left: 20px; }
+  li { margin-bottom: 14px; }
+  b.ok { color: var(--ok); } b.ko { color: var(--ko); }
+  code { font-size: 13px; word-break: break-all; color: var(--mut); }
+  a { color: inherit; }
+</style>
+</head>
+<body>
+<h1>Diagnóstico de conexión</h1>
+<p>Comprueba si este navegador puede leer la API de resultados de Interior desde esta web. Haz una captura y envíasela a Claude.</p>
+<ol id="out"><li>Probando…</li></ol>
+<p>También puedes abrir la API directamente: <a href="https://resultados.29neleccionesgenerales.es/backend-difu/web/getConfig" target="_blank" rel="noopener">abrir getConfig</a>. Si ves texto con llaves { }, la API funciona en tu móvil.</p>
+<script>
+const URL_API = 'https://resultados.29neleccionesgenerales.es/backend-difu/web/getConfig';
+const URL_DATA = 'https://resultados.29neleccionesgenerales.es/backend-difu/scope/data/getScopeData/00000000000000000000000b/1/2/0/0';
+const out = document.getElementById('out');
+const rows = [];
+const show = () => { out.innerHTML = ''; for (const [ok, t] of rows) { const li = document.createElement('li'); const b = document.createElement('b'); b.className = ok ? 'ok' : 'ko'; b.textContent = ok ? 'Bien: ' : 'Falla: '; li.append(b, document.createTextNode(t)); out.append(li); } };
+const add = (ok, t) => { rows.push([ok, t]); show(); };
+(async () => {
+  add(true, `Origen de la página: ${location.origin}. Navegador: ${navigator.userAgent}. Hora: ${new Date().toLocaleString('es-ES')}`);
+  for (const [name, url, opts] of [
+    ['Lectura normal (la que usa la app)', URL_API, { cache: 'no-store' }],
+    ['Lectura sin opciones de caché', URL_API, {}],
+    ['Lectura sin enviar la página de origen', URL_API, { referrerPolicy: 'no-referrer' }],
+    ['Datos de participación', URL_DATA, {}],
+  ]) {
+    try {
+      const r = await fetch(url, opts);
+      const txt = await r.text();
+      add(r.ok, `${name}: respuesta ${r.status}, ${txt.length} caracteres${r.ok ? '' : `: ${txt.slice(0, 80)}`}`);
+    } catch (e) {
+      add(false, `${name}: el navegador la bloqueó (${e.name}: ${e.message})`);
+    }
+  }
+  try {
+    await fetch(URL_API, { mode: 'no-cors' });
+    add(true, 'Prueba sin CORS: el servidor de Interior responde (se llega a él, aunque quizá no deje leer los datos desde otra web)');
+  } catch (e) {
+    add(false, `Prueba sin CORS: no se llega al servidor (${e.message}). Puede ser la red, un bloqueador o el propio servidor`);
+  }
+})();
+</script>
+</body>
+</html>

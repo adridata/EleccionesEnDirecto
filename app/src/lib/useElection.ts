@@ -8,7 +8,7 @@ type SenCirc = { codigo: string; nombre: string; nivel: number; scopeId: string;
 const SEN_CIRCS = (senadoCirc as { circunscripciones: SenCirc[] }).circunscripciones;
 
 /** Asegura que salen las 60 circunscripciones del Senado con sus senadores, aunque la API aún no los dé. */
-function completeSenate(apiCircs: RawScope[]): RawScope[] {
+export function completeSenate(apiCircs: RawScope[]): RawScope[] {
   const byId = new Map(apiCircs.filter(c => c.id?.scopeId).map(c => [c.id!.scopeId, c]));
   const byKey = new Map(apiCircs.map(c => [`${c.nivel}-${c.codigo}`, c]));
   const used = new Set<RawScope>();
@@ -24,7 +24,7 @@ function completeSenate(apiCircs: RawScope[]): RawScope[] {
   // Lo que la API dé y no esté en la tabla, se añade tal cual.
   return out.concat(apiCircs.filter(c => !used.has(c)));
 }
-const SEN_PLACEHOLDER: RawScope = { codigo: '1', nombre: 'ESPAÑA', nivel: 1, numMesas: 0, escrutinio: { cargos: 208, partidos: [] } };
+export const SEN_PLACEHOLDER: RawScope = { codigo: '1', nombre: 'ESPAÑA', nivel: 1, numMesas: 0, escrutinio: { cargos: 208, partidos: [] } };
 import type { ChamberId, RawScope, ScopeResponse } from './types';
 
 export const POLL_MS = 30_000;

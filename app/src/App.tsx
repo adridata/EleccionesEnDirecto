@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { CHAMBERS } from './lib/api';
 import { CUR_FALLBACK, fmtTime, normalize, runChecks, type Mode, type Scope } from './lib/model';
-import { POLL_MS, useElection } from './lib/useElection';
+import { completeSenate, POLL_MS, SEN_PLACEHOLDER, useElection } from './lib/useElection';
+import congresoProv from './data/congreso-provincias.json';
 import type { ChamberId, RawScope } from './lib/types';
 import { Count, PartyList, rich, Seats } from './components/Summary';
 import { Territories } from './components/Territories';
@@ -15,6 +16,15 @@ type Pick = 'auto' | Mode;
 const Q = new URLSearchParams(location.search);
 const FORCE_2023 = Q.get('demo') === '2023' || Q.get('ver') === '2023';
 const EMBED_2023 = congreso2023 as unknown as RawScope;
+// Sin conexión con Interior la app no se queda en blanco: usa la estructura incluida (provincias, escaños, Senado).
+type ProvRow = { codigo: string; nombre: string; nivel: number; numMesas: number; scopeId: string; escanos: number };
+const OFFLINE_CIRCS: Record<ChamberId, RawScope[]> = {
+  congreso: (congresoProv as { provincias: ProvRow[] }).provincias.map(p => ({
+    codigo: p.codigo, nombre: p.nombre, nivel: p.nivel, numMesas: p.numMesas, id: { scopeId: p.scopeId, eleccion: 2 },
+    convocatoria: '11-26', escrutinio: { cargos: p.escanos, partidos: [] },
+  })),
+  senado: completeSenate([]),
+};
 
 function readHash() {
   const h = new URLSearchParams(location.hash.slice(1));
@@ -39,11 +49,12 @@ export default function App() {
   // Sin escrutinio todavía, la app enseña 2023; cuando empieza, cambia sola a hoy (salvo que elijas otra cosa).
   const mode: Mode = pick === 'auto' ? (liveStarted ? 'live' : 'y2023') : pick;
 
-  const natRaw = el.data?.nat ?? (chamber === 'congreso' && mode === 'y2023' ? EMBED_2023 : null);
+  const natRaw = el.data?.nat ?? (chamber === 'congreso' ? EMBED_2023 : SEN_PLACEHOLDER);
+  const offline = !el.data && !!el.error;
   const nat = useMemo(() => (natRaw ? normalize(natRaw, cur, mode) : null), [natRaw, cur, mode]);
 
   // 2023 por circunscripción: el mapa resumido omite partidos, así que se descarga el detalle completo de cada una.
-  const rawCircs = el.data?.circs;
+  const rawCircs = el.data?.circs ?? OFFLINE_CIRCS[chamber];
   // Solo se descarga cuando hace falta: al abrir la lista de provincias o una provincia concreta.
   useEffect(() => {
     // Hace falta 2023 en la vista de 2023 y también en la vista previa de hoy, mientras no hay escrutinio.
@@ -161,6 +172,12 @@ export default function App() {
             <b>Resultados de 2023, no de hoy.</b> Generales del 23 de julio de 2023, resultado oficial tras el escrutinio general.
             {pick === 'auto' && !liveStarted ? ' La app cambiará sola al escrutinio de hoy en cuanto empiece (hacia las 21:00).' : ''}
           </div>
+        ) : null}
+        {offline ? (
+          <p className="banner">
+            No se pueden leer los datos de Interior desde esta web ({el.error}). Mientras tanto ves la estructura y la vista previa incluidas en la app.
+            Se reintenta cada 30 s. Puedes seguir el escrutinio en la <a href="https://resultados.29neleccionesgenerales.es" target="_blank" rel="noopener noreferrer">web oficial</a>.
+          </p>
         ) : null}
         {el.data?.regress && mode === 'live' ? <p className="banner">La fuente ha enviado un escrutinio con menos mesas que el anterior. Se mantiene el dato previo hasta que se corrija.</p> : null}
         {!nat ? (
