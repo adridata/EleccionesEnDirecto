@@ -1,7 +1,65 @@
 {
-  "nota": "Últimas previsiones publicadas por cada encuestadora antes de la votación. Cifras tomadas de medios y agregadores que las citan, no contrastadas con el documento original.",
-  "actualizado": "29-11-2026 15:50",
+  "nota": "Última previsión de cada encuestadora antes de la votación (DYM y DATA10: la más reciente encontrada, del 9-10 de noviembre). Cifras tomadas de medios y agregadores que las citan, no contrastadas con el documento original.",
+  "actualizado": "29-11-2026 20:10",
   "encuestas": [
+    {
+      "id": "data10-0911",
+      "medio": "OKDIARIO",
+      "encuestadora": "DATA10",
+      "tipo": "encuesta",
+      "publicada": "2026-11-09",
+      "fuente": "https://www.democrata.es/encuestas/elecciones-generales/data10-9-noviembre-2026-psoe-97-pp-vox-203/",
+      "verificada": false,
+      "partidos": [
+        {
+          "siglas": "PP",
+          "escanos": 134
+        },
+        {
+          "siglas": "PSOE",
+          "escanos": 97
+        },
+        {
+          "siglas": "VOX",
+          "escanos": 69
+        }
+      ]
+    },
+    {
+      "id": "dym-1011",
+      "medio": "20minutos",
+      "encuestadora": "DYM",
+      "tipo": "encuesta",
+      "publicada": "2026-11-10",
+      "fuente": "https://www.democrata.es/encuestas/elecciones-generales/dym-10-noviembre-2026-pp-psoe-bajan-vox-sube/amp/",
+      "verificada": false,
+      "partidos": [
+        {
+          "siglas": "PP",
+          "escanos": [
+            135,
+            139
+          ],
+          "voto": 33.1
+        },
+        {
+          "siglas": "PSOE",
+          "escanos": [
+            104,
+            108
+          ],
+          "voto": 27.3
+        },
+        {
+          "siglas": "VOX",
+          "escanos": [
+            63,
+            66
+          ],
+          "voto": 18.6
+        }
+      ]
+    },
     {
       "id": "cis-3584",
       "medio": "CIS (estudio 3584)",
@@ -40,6 +98,29 @@
       ]
     },
     {
+      "id": "sondaxe-2111",
+      "medio": "La Voz de Galicia",
+      "encuestadora": "Sondaxe",
+      "tipo": "encuesta",
+      "publicada": "2026-11-21",
+      "fuente": "https://www.democrata.es/encuestas/elecciones-generales/tracking-encuesta-29n-hoy-sondaxe-21-noviembre-2026/",
+      "verificada": false,
+      "partidos": [
+        {
+          "siglas": "PP",
+          "escanos": 125
+        },
+        {
+          "siglas": "PSOE",
+          "escanos": 110
+        },
+        {
+          "siglas": "VOX",
+          "escanos": 70
+        }
+      ]
+    },
+    {
       "id": "gad3-2211",
       "medio": "GAD3 (medio sin confirmar)",
       "encuestadora": "GAD3",
@@ -62,6 +143,34 @@
           "siglas": "VOX",
           "escanos": 63,
           "voto": 18.1
+        }
+      ]
+    },
+    {
+      "id": "ipsos-2211",
+      "medio": "La Vanguardia",
+      "encuestadora": "Ipsos",
+      "tipo": "encuesta",
+      "publicada": "2026-11-22",
+      "campo": "13-20 nov",
+      "muestra": 1999,
+      "fuente": "https://www.catalunyapress.es/articulo/politica-nacional/2026-11-22/6103734-encuesta-pp-vox-tendrian-190-escanos-mayoria",
+      "verificada": false,
+      "partidos": [
+        {
+          "siglas": "PP",
+          "escanos": 127,
+          "voto": 30.3
+        },
+        {
+          "siglas": "PSOE",
+          "escanos": 119,
+          "voto": 29.8
+        },
+        {
+          "siglas": "VOX",
+          "escanos": 63,
+          "voto": 17.9
         }
       ]
     },
@@ -167,12 +276,12 @@
       "encuestadora": "SocioMétrica",
       "tipo": "encuesta",
       "publicada": "2026-11-23",
-      "fuente": "https://electomania.es/encuesta-sociometrica-23-nov-feijoo-y-sanchez-al-alza-con-3-puntos-y-20-escanos-a-favor-del-pp/",
+      "fuente": "https://www.elespanol.com/espana/20261129/ganara-elecciones-generales-ultimas-encuestas-resultados-pp-psoe-vox-hoy/1003744476336_0.html",
       "verificada": false,
       "partidos": [
         {
           "siglas": "PP",
-          "escanos": 133,
+          "escanos": 135,
           "voto": 32.0
         },
         {
