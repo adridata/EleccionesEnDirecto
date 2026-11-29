@@ -16,10 +16,17 @@ export function Detail({ s, chamber, cat, mode, partial, blocked, onBack }: { s:
         <h2 ref={head} tabIndex={-1}>{s.name}</h2>
       </div>
       {mode === 'y2023' && partial ? <p className="banner">{blocked ? `El resultado de 2023 de ${s.name} no está disponible: Interior no permite leer su API desde esta web.` : `Descargando el resultado completo de 2023 de ${s.name}. Mientras tanto faltan los partidos que hoy no se presentan.`}</p> : null}
-      <Count s={s} mode={mode} />
-      <Seats s={s} parties={parties} chamber={chamber} national={false} mode={mode} ghost={ghostOf(s, chamber, cat)} />
-      {chamber === 'congreso' ? <LastSeat s={s} chamber={chamber} cat={cat} live={mode === 'live'} /> : mode === 'live' ? <SenateBallot s={s} cat={cat} /> : <p className="fine">De 2023 la API solo da los senadores por partido, no los votos de cada candidato.</p>}
-      <PartyList parties={parties} started={s.started} chamber={chamber} mode={mode} />
+      <div className="overview">
+        <div className="ov-main">
+          <Count s={s} mode={mode} />
+          <Seats s={s} parties={parties} chamber={chamber} national={false} mode={mode} ghost={ghostOf(s, chamber, cat)} />
+          {chamber === 'congreso' ? <LastSeat s={s} chamber={chamber} cat={cat} live={mode === 'live'} /> : null}
+        </div>
+        <div className="ov-side">
+          {chamber === 'senado' ? (mode === 'live' ? <SenateBallot s={s} cat={cat} /> : <p className="fine">De 2023 la API solo da los senadores por partido, no los votos de cada candidato.</p>) : null}
+          <PartyList parties={parties} started={s.started} chamber={chamber} mode={mode} />
+        </div>
+      </div>
     </div>
   );
 }

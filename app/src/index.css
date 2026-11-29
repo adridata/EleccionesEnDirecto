@@ -41,7 +41,7 @@ a { color: inherit; text-underline-offset: 2px; }
 .num { text-align: right; font-variant-numeric: tabular-nums; }
 .up { color: var(--up); } .down { color: var(--down); }
 
-.app { max-width: 640px; margin: 0 auto; min-height: 100dvh; padding-bottom: calc(var(--tabbar) + env(safe-area-inset-bottom) + 24px); }
+.app { --app-max: 640px; max-width: var(--app-max); margin: 0 auto; min-height: 100dvh; padding-bottom: calc(var(--tabbar) + env(safe-area-inset-bottom) + 24px); }
 .app.senado { --tint: var(--sepia); }
 
 /* ---------- cabecera ---------- */
@@ -70,7 +70,7 @@ h1 span { font-weight: 500; font-stretch: 100%; font-size: 15px; color: var(--in
 
 /* ---------- contenido ---------- */
 .main { padding: 16px; }
-.main > section, .detail > section { margin-bottom: 28px; }
+.main > section, .detail > section, .ov-main > section, .ov-side > section { margin-bottom: 28px; }
 .banner { background: var(--ink); color: var(--paper); border-radius: 10px; padding: 12px 14px; font-size: 14px; margin: 0 0 18px; }
 .inline-link { text-decoration: underline; text-underline-offset: 2px; font-weight: 600; }
 .empty { color: var(--ink-2); padding: 20px 0; margin: 0; }
@@ -186,7 +186,7 @@ table { width: 100%; border-collapse: collapse; }
 .tabs {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; background: var(--paper); border-top: 1px solid var(--rule);
   display: grid; grid-template-columns: repeat(5, 1fr); padding-bottom: env(safe-area-inset-bottom);
-  max-width: 640px; margin: 0 auto;
+  max-width: var(--app-max, 640px); margin: 0 auto;
 }
 .tabs button { height: var(--tabbar); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 10.5px; color: var(--ink-2); position: relative; letter-spacing: -0.01em; }
 .tabs button[aria-current='page'] { color: var(--ink); font-weight: 700; }
@@ -271,3 +271,89 @@ code { font-size: .92em; }
 .banner a { color: inherit; font-weight: 700; }
 .stamp.media { background: none; border-style: solid; }
 .media-src { display: block; margin-top: 4px; font-size: 13px; }
+
+/* ======================= Pantallas grandes ======================= */
+/* La barra inferior hereda el ancho de la app: se declara en :root para que la vea aunque sea fija. */
+:root { --app-max: 640px; }
+.hemi { max-width: 680px; margin: 0 auto; }
+
+/* Tablet: columna más ancha, listas a dos columnas, barra inferior. */
+@media (min-width: 700px) {
+  :root { --app-max: 900px; }
+  .app { --app-max: 900px; }
+  .main { padding: 20px 24px; }
+  .top { padding-left: 24px; padding-right: 24px; }
+  .terr { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); column-gap: 28px; }
+  .poll-cards { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+  .turn-cards { grid-template-columns: repeat(2, minmax(0, 260px)); }
+  .facts { grid-template-columns: repeat(4, auto); }
+  .count-num { font-size: 52px; }
+  .detail-head h2 { font-size: 34px; }
+  .about { padding: 8px 24px 0; }
+}
+
+/* Ordenador: cabecera en una fila, pestañas en una barra lateral y contenido a dos columnas. */
+@media (min-width: 1024px) {
+  :root { --app-max: 1320px; }
+  .app {
+    --app-max: 1320px;
+    display: grid;
+    grid-template-columns: 208px minmax(0, 1fr);
+    grid-template-areas: 'top top' 'nav main' 'nav about';
+    grid-template-rows: auto 1fr auto;
+    padding-bottom: 32px;
+  }
+  .top {
+    grid-area: top;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(220px, 280px) minmax(260px, 320px);
+    grid-template-areas: 'row chamber year' 'live chamber year';
+    column-gap: 16px;
+    align-items: center;
+    padding: 18px 32px 14px;
+  }
+  .top-row { grid-area: row; justify-content: flex-start; gap: 8px; }
+  .top-row h1 { margin-right: auto; font-size: 30px; }
+  .live { grid-area: live; margin: 6px 0 0; }
+  .seg.chamber { grid-area: chamber; }
+  .seg.year { grid-area: year; margin-top: 0; }
+
+  .tabs {
+    grid-area: nav;
+    position: sticky; top: 0; left: auto; right: auto; bottom: auto;
+    align-self: start;
+    display: flex; flex-direction: column; gap: 2px;
+    max-width: none; margin: 0; padding: 18px 12px;
+    border: 0; border-right: 1px solid var(--rule); background: transparent;
+    min-height: calc(100dvh - 120px);
+  }
+  .tabs button {
+    height: auto; flex-direction: row; justify-content: flex-start; gap: 12px;
+    padding: 10px 12px; border-radius: 10px; font-size: 15px; letter-spacing: 0;
+  }
+  .tabs button:hover { background: color-mix(in srgb, var(--ink) 6%, transparent); }
+  .tabs button[aria-current='page'] { background: color-mix(in srgb, var(--ink) 9%, transparent); }
+  .tabs .badge { position: static; margin-left: auto; }
+
+  .main { grid-area: main; padding: 24px 32px; min-width: 0; }
+  .about { grid-area: about; padding: 8px 32px 0; }
+  .toast { bottom: 24px; }
+
+  /* Resumen y detalle: hemiciclo y datos a la izquierda, partidos a la derecha. */
+  .overview { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 40px; align-items: start; }
+  .ov-side { position: sticky; top: 16px; }
+  .banner, .stamp { max-width: 900px; }
+
+  .strips { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 40px; }
+  .turn-cards { grid-template-columns: repeat(auto-fill, minmax(200px, 260px)); }
+  .turn-table { max-width: 760px; }
+  .data-tab { max-width: 760px; }
+  .search input { max-width: 420px; }
+}
+
+/* Pantallas muy anchas: un poco más de aire. */
+@media (min-width: 1600px) {
+  :root { --app-max: 1480px; }
+  .app { --app-max: 1480px; grid-template-columns: 232px minmax(0, 1fr); }
+  .main { padding: 28px 48px; }
+}

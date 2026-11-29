@@ -233,13 +233,20 @@ export default function App() {
                 Mientras tanto puedes ver la <button className="inline-link" onClick={() => goTab('participacion')}>participación</button> o los <span className="nowrap"><button className="inline-link" onClick={() => setPick('y2023')}>resultados de 2023</button>.</span>
               </p>
             ) : null}
-            {mode === 'y2023' && !nat.parties.length ? (
-              <p className="empty">El resultado de 2023 {chamber === 'senado' ? 'del Senado ' : ''}se lee de la API de Interior, que ahora no se puede consultar desde esta web.</p>
-            ) : (
-              <Count s={nat} mode={mode} />
-            )}
-            <Seats s={nat} parties={parties} chamber={chamber} national mode={mode} ghost={ghostNat} />
-            <PartyList parties={parties} started={nat.started} chamber={chamber} mode={mode} />
+            {/* En pantallas anchas: hemiciclo a la izquierda y partidos a la derecha. */}
+            <div className="overview">
+              <div className="ov-main">
+                {mode === 'y2023' && !nat.parties.length ? (
+                  <p className="empty">El resultado de 2023 {chamber === 'senado' ? 'del Senado ' : ''}se lee de la API de Interior, que ahora no se puede consultar desde esta web.</p>
+                ) : (
+                  <Count s={nat} mode={mode} />
+                )}
+                <Seats s={nat} parties={parties} chamber={chamber} national mode={mode} ghost={ghostNat} />
+              </div>
+              <div className="ov-side">
+                <PartyList parties={parties} started={nat.started} chamber={chamber} mode={mode} />
+              </div>
+            </div>
           </>
         ) : tab === 'territorios' ? (
           <>
