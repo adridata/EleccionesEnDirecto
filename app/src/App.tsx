@@ -46,18 +46,28 @@ export default function App() {
   const rawCircs = el.data?.circs;
   // Solo se descarga cuando hace falta: al abrir la lista de provincias o una provincia concreta.
   useEffect(() => {
-    if (mode !== 'y2023' || !rawCircs?.length) return;
+    // Hace falta 2023 en la vista de 2023 y también en la vista previa de hoy, mientras no hay escrutinio.
+    if ((mode !== 'y2023' && liveStarted) || !rawCircs?.length) return;
     if (sel) {
       const one = rawCircs.filter(c => `${c.nivel}-${c.codigo}` === sel);
       if (one.length) el.ensure2023(chamber, one);
     } else if (tab === 'territorios') {
       el.ensure2023(chamber, rawCircs);
     }
-  }, [mode, chamber, rawCircs, sel, tab, el.ensure2023]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [mode, liveStarted, chamber, rawCircs, sel, tab, el.ensure2023]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const { circs, complete2023 } = useMemo(() => {
     const list = rawCircs ?? [];
-    if (mode === 'live') return { circs: list.map(c => normalize(c, cur, 'live')), complete2023: 0 };
+    if (mode === 'live') {
+      return {
+        circs: list.map(c => {
+          const sc = normalize(c, cur, 'live');
+          const full = !liveStarted ? el.get2023(chamber, c) : null;
+          return full ? { ...sc, ghostParties: normalize(full, cur, 'y2023').parties } : sc;
+        }) as Scope[],
+        complete2023: 0,
+      };
+    }
     let n = 0;
     const out = list.map(c => {
       const full = el.get2023(chamber, c);
@@ -65,7 +75,14 @@ export default function App() {
       return { ...normalize(full ?? c, cur, 'y2023'), partial: !full };
     });
     return { circs: out as Scope[], complete2023: n };
-  }, [rawCircs, mode, cur, chamber, el.get2023]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [rawCircs, mode, cur, chamber, el.get2023, liveStarted]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Reparto de 2023 para la vista previa del hemiciclo nacional (solo en «Hoy» y sin escrutinio).
+  const ghostNat = useMemo(() => {
+    if (mode !== 'live' || liveStarted) return null;
+    const raw = el.data?.nat ?? (chamber === 'congreso' ? EMBED_2023 : null);
+    return raw ? rich(normalize(raw, cur, 'y2023'), chamber, el.catalog) : null;
+  }, [mode, liveStarted, el.data, chamber, cur, el.catalog]);
 
   const selected: (Scope & { partial?: boolean }) | null = useMemo(() => {
     if (!sel) return null;
@@ -155,15 +172,18 @@ export default function App() {
             {mode === 'live' && !liveStarted ? (
               <p className="banner">
                 El escrutinio empieza al cerrar los colegios. Interior publica los primeros datos hacia las 21:00 (hora peninsular), cuando cierra Canarias.
-                Mientras tanto puedes ver la <button className="inline-link" onClick={() => goTab('participacion')}>participación</button> o los <button className="inline-link" onClick={() => setPick('y2023')}>resultados de 2023</button>.
+                Mientras tanto puedes ver la <button className="inline-link" onClick={() => goTab('participacion')}>participación</button> o los <span className="nowrap"><button className="inline-link" onClick={() => setPick('y2023')}>resultados de 2023</button>.</span>
               </p>
             ) : null}
             <Count s={nat} mode={mode} />
-            <Seats s={nat} parties={parties} chamber={chamber} national mode={mode} />
+            <Seats s={nat} parties={parties} chamber={chamber} national mode={mode} ghost={ghostNat} />
             <PartyList parties={parties} started={nat.started} chamber={chamber} mode={mode} />
           </>
         ) : tab === 'territorios' ? (
           <>
+            {mode === 'live' && !liveStarted && circs.some(c => (c as Scope & { ghostParties?: unknown[] }).ghostParties?.length) ? (
+              <p className="fine progress-note">Vista previa: en tenue, los escaños que sacó cada partido en 2023. Se sustituyen por los de hoy en cuanto empiece el escrutinio.</p>
+            ) : null}
             {mode === 'y2023' && total && complete2023 < total ? (
               <p className="fine progress-note">Descargando los resultados completos de 2023: {complete2023} de {total}. Solo hace falta una vez; luego quedan guardados en el móvil.</p>
             ) : null}

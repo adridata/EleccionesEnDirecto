@@ -1,0 +1,425 @@
+{
+"_fuente": "Nomenclátor de la API de Interior; senadores por circunscripción según el art. 165 LOREG. Eivissa y Formentera eligen un senador en común (asignado a Eivissa).",
+"circunscripciones": [
+{
+"codigo": "15",
+"nombre": "A Coruña",
+"nivel": 30,
+"scopeId": "0000000000000000000005fa",
+"senadores": 4
+},
+{
+"codigo": "03",
+"nombre": "Alacant/Alicante",
+"nivel": 30,
+"scopeId": "00000000000000000000014a",
+"senadores": 4
+},
+{
+"codigo": "02",
+"nombre": "Albacete",
+"nivel": 30,
+"scopeId": "0000000000000000000000e6",
+"senadores": 4
+},
+{
+"codigo": "04",
+"nombre": "Almería",
+"nivel": 30,
+"scopeId": "0000000000000000000001ae",
+"senadores": 4
+},
+{
+"codigo": "01",
+"nombre": "Araba/Álava",
+"nivel": 30,
+"scopeId": "000000000000000000000082",
+"senadores": 4
+},
+{
+"codigo": "33",
+"nombre": "Asturias",
+"nivel": 30,
+"scopeId": "000000000000000000000d02",
+"senadores": 4
+},
+{
+"codigo": "05",
+"nombre": "Ávila",
+"nivel": 30,
+"scopeId": "000000000000000000000212",
+"senadores": 4
+},
+{
+"codigo": "06",
+"nombre": "Badajoz",
+"nivel": 30,
+"scopeId": "000000000000000000000276",
+"senadores": 4
+},
+{
+"codigo": "08",
+"nombre": "Barcelona",
+"nivel": 30,
+"scopeId": "00000000000000000000033e",
+"senadores": 4
+},
+{
+"codigo": "48",
+"nombre": "Bizkaia",
+"nivel": 30,
+"scopeId": "0000000000000000000012de",
+"senadores": 4
+},
+{
+"codigo": "09",
+"nombre": "Burgos",
+"nivel": 30,
+"scopeId": "0000000000000000000003a2",
+"senadores": 4
+},
+{
+"codigo": "10",
+"nombre": "Cáceres",
+"nivel": 30,
+"scopeId": "000000000000000000000406",
+"senadores": 4
+},
+{
+"codigo": "11",
+"nombre": "Cádiz",
+"nivel": 30,
+"scopeId": "00000000000000000000046a",
+"senadores": 4
+},
+{
+"codigo": "39",
+"nombre": "Cantabria",
+"nivel": 30,
+"scopeId": "000000000000000000000f5a",
+"senadores": 4
+},
+{
+"codigo": "12",
+"nombre": "Castelló/Castellón",
+"nivel": 30,
+"scopeId": "0000000000000000000004ce",
+"senadores": 4
+},
+{
+"codigo": "51",
+"nombre": "Ceuta",
+"nivel": 30,
+"scopeId": "00000000000000000000140a",
+"senadores": 2
+},
+{
+"codigo": "13",
+"nombre": "Ciudad Real",
+"nivel": 30,
+"scopeId": "000000000000000000000532",
+"senadores": 4
+},
+{
+"codigo": "14",
+"nombre": "Córdoba",
+"nivel": 30,
+"scopeId": "000000000000000000000596",
+"senadores": 4
+},
+{
+"codigo": "16",
+"nombre": "Cuenca",
+"nivel": 30,
+"scopeId": "00000000000000000000065e",
+"senadores": 4
+},
+{
+"codigo": "20",
+"nombre": "Gipuzkoa",
+"nivel": 30,
+"scopeId": "0000000000000000000007ee",
+"senadores": 4
+},
+{
+"codigo": "17",
+"nombre": "Girona",
+"nivel": 30,
+"scopeId": "0000000000000000000006c2",
+"senadores": 4
+},
+{
+"codigo": "18",
+"nombre": "Granada",
+"nivel": 30,
+"scopeId": "000000000000000000000726",
+"senadores": 4
+},
+{
+"codigo": "19",
+"nombre": "Guadalajara",
+"nivel": 30,
+"scopeId": "00000000000000000000078a",
+"senadores": 4
+},
+{
+"codigo": "21",
+"nombre": "Huelva",
+"nivel": 30,
+"scopeId": "000000000000000000000852",
+"senadores": 4
+},
+{
+"codigo": "22",
+"nombre": "Huesca",
+"nivel": 30,
+"scopeId": "0000000000000000000008b6",
+"senadores": 4
+},
+{
+"codigo": "23",
+"nombre": "Jaén",
+"nivel": 30,
+"scopeId": "00000000000000000000091a",
+"senadores": 4
+},
+{
+"codigo": "26",
+"nombre": "La Rioja",
+"nivel": 30,
+"scopeId": "000000000000000000000a46",
+"senadores": 4
+},
+{
+"codigo": "24",
+"nombre": "León",
+"nivel": 30,
+"scopeId": "00000000000000000000097e",
+"senadores": 4
+},
+{
+"codigo": "25",
+"nombre": "Lleida",
+"nivel": 30,
+"scopeId": "0000000000000000000009e2",
+"senadores": 4
+},
+{
+"codigo": "27",
+"nombre": "Lugo",
+"nivel": 30,
+"scopeId": "000000000000000000000aaa",
+"senadores": 4
+},
+{
+"codigo": "28",
+"nombre": "Madrid",
+"nivel": 30,
+"scopeId": "000000000000000000000b0e",
+"senadores": 4
+},
+{
+"codigo": "29",
+"nombre": "Málaga",
+"nivel": 30,
+"scopeId": "000000000000000000000b72",
+"senadores": 4
+},
+{
+"codigo": "52",
+"nombre": "Melilla",
+"nivel": 30,
+"scopeId": "00000000000000000000146e",
+"senadores": 2
+},
+{
+"codigo": "30",
+"nombre": "Murcia",
+"nivel": 30,
+"scopeId": "000000000000000000000bd6",
+"senadores": 4
+},
+{
+"codigo": "31",
+"nombre": "Navarra",
+"nivel": 30,
+"scopeId": "000000000000000000000c3a",
+"senadores": 4
+},
+{
+"codigo": "32",
+"nombre": "Ourense",
+"nivel": 30,
+"scopeId": "000000000000000000000c9e",
+"senadores": 4
+},
+{
+"codigo": "34",
+"nombre": "Palencia",
+"nivel": 30,
+"scopeId": "000000000000000000000d66",
+"senadores": 4
+},
+{
+"codigo": "36",
+"nombre": "Pontevedra",
+"nivel": 30,
+"scopeId": "000000000000000000000e2e",
+"senadores": 4
+},
+{
+"codigo": "37",
+"nombre": "Salamanca",
+"nivel": 30,
+"scopeId": "000000000000000000000e92",
+"senadores": 4
+},
+{
+"codigo": "40",
+"nombre": "Segovia",
+"nivel": 30,
+"scopeId": "000000000000000000000fbe",
+"senadores": 4
+},
+{
+"codigo": "41",
+"nombre": "Sevilla",
+"nivel": 30,
+"scopeId": "000000000000000000001022",
+"senadores": 4
+},
+{
+"codigo": "42",
+"nombre": "Soria",
+"nivel": 30,
+"scopeId": "000000000000000000001086",
+"senadores": 4
+},
+{
+"codigo": "43",
+"nombre": "Tarragona",
+"nivel": 30,
+"scopeId": "0000000000000000000010ea",
+"senadores": 4
+},
+{
+"codigo": "44",
+"nombre": "Teruel",
+"nivel": 30,
+"scopeId": "00000000000000000000114e",
+"senadores": 4
+},
+{
+"codigo": "45",
+"nombre": "Toledo",
+"nivel": 30,
+"scopeId": "0000000000000000000011b2",
+"senadores": 4
+},
+{
+"codigo": "46",
+"nombre": "València/Valencia",
+"nivel": 30,
+"scopeId": "000000000000000000001216",
+"senadores": 4
+},
+{
+"codigo": "47",
+"nombre": "Valladolid",
+"nivel": 30,
+"scopeId": "00000000000000000000127a",
+"senadores": 4
+},
+{
+"codigo": "49",
+"nombre": "Zamora",
+"nivel": 30,
+"scopeId": "000000000000000000001342",
+"senadores": 4
+},
+{
+"codigo": "50",
+"nombre": "Zaragoza",
+"nivel": 30,
+"scopeId": "0000000000000000000013a6",
+"senadores": 4
+},
+{
+"codigo": "073",
+"nombre": "Eivissa",
+"nivel": 70,
+"scopeId": "000000000000000000001cca",
+"senadores": 1
+},
+{
+"codigo": "387",
+"nombre": "El Hierro",
+"nivel": 70,
+"scopeId": "000000000000000000009772",
+"senadores": 1
+},
+{
+"codigo": "074",
+"nombre": "Formentera",
+"nivel": 70,
+"scopeId": "000000000000000000001d2e",
+"senadores": 0
+},
+{
+"codigo": "353",
+"nombre": "Fuerteventura",
+"nivel": 70,
+"scopeId": "000000000000000000008a2a",
+"senadores": 1
+},
+{
+"codigo": "351",
+"nombre": "Gran Canaria",
+"nivel": 70,
+"scopeId": "000000000000000000008962",
+"senadores": 3
+},
+{
+"codigo": "386",
+"nombre": "La Gomera",
+"nivel": 70,
+"scopeId": "00000000000000000000970e",
+"senadores": 1
+},
+{
+"codigo": "385",
+"nombre": "La Palma",
+"nivel": 70,
+"scopeId": "0000000000000000000096aa",
+"senadores": 1
+},
+{
+"codigo": "352",
+"nombre": "Lanzarote",
+"nivel": 70,
+"scopeId": "0000000000000000000089c6",
+"senadores": 1
+},
+{
+"codigo": "071",
+"nombre": "Mallorca",
+"nivel": 70,
+"scopeId": "000000000000000000001c02",
+"senadores": 3
+},
+{
+"codigo": "072",
+"nombre": "Menorca",
+"nivel": 70,
+"scopeId": "000000000000000000001c66",
+"senadores": 1
+},
+{
+"codigo": "384",
+"nombre": "Tenerife",
+"nivel": 70,
+"scopeId": "000000000000000000009646",
+"senadores": 3
+}
+]
+}

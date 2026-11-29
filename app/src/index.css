@@ -256,3 +256,10 @@ table { width: 100%; border-collapse: collapse; }
 .pp-v { font-size: 12px; color: var(--ink-2); }
 .poll-src { font-size: 12.5px; color: var(--ink-2); margin: 8px 0 0; }
 code { font-size: .92em; }
+
+/* ---------- vista previa (29-N antes del escrutinio) ---------- */
+.seats-block.preview .hemi circle { opacity: .32; }
+.seats-block.preview .leaders { opacity: .5; }
+.preview-tag { margin: 0 0 6px; text-align: center; font-size: 12.5px; font-weight: 650; color: var(--ink-2); }
+.chips.ghost i { opacity: .35; }
+.nowrap { white-space: nowrap; }

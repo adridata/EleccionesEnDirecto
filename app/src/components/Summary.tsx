@@ -6,6 +6,12 @@ import { Hemicycle } from './Hemicycle';
 
 export type RichParty = Party & { info: PartyInfo };
 
+/** Partidos de 2023 adjuntos a una circunscripción para la vista previa (si ya se han descargado). */
+export function ghostOf(s: Scope, chamber: ChamberId, cat: Catalog | null): RichParty[] | null {
+  const g = (s as Scope & { ghostParties?: Party[] }).ghostParties;
+  return g?.length ? rich({ ...s, parties: g }, chamber, cat) : null;
+}
+
 export function rich(s: Scope, chamber: ChamberId, cat: Catalog | null): RichParty[] {
   return s.parties
     .map(p => ({ ...p, info: partyInfo(cat, chamber, p.code, p.conv, s.nivel) }))
@@ -56,15 +62,20 @@ export function Count({ s, mode }: { s: Scope; mode: Mode }) {
   );
 }
 
-export function Seats({ s, parties, chamber, national, mode }: { s: Scope; parties: RichParty[]; chamber: ChamberId; national: boolean; mode: Mode }) {
+export function Seats({ s, parties, chamber, national, mode, ghost }: { s: Scope; parties: RichParty[]; chamber: ChamberId; national: boolean; mode: Mode; ghost?: RichParty[] | null }) {
   const total = s.seats || (national ? CHAMBERS[chamber].seats : 0);
   const assigned = parties.reduce((a, p) => a + p.cargos, 0);
   const majority = national ? CHAMBERS[chamber].majority : null;
-  const leaders = parties.filter(p => p.cargos > 0).slice(0, 4);
   const noun = chamber === 'congreso' ? (total === 1 ? 'escaño' : 'escaños') : total === 1 ? 'senador' : 'senadores';
+  // Vista previa: mientras no hay escrutinio, el hemiciclo enseña en tenue el reparto de 2023.
+  const preview = mode === 'live' && assigned === 0 && !!ghost?.some(p => p.cargos > 0);
+  const shown = preview ? ghost! : parties;
+  const shownTotal = preview ? Math.max(total, ghost!.reduce((a, p) => a + p.cargos, 0)) : total;
+  const leaders = shown.filter(p => p.cargos > 0).slice(0, 4);
   return (
-    <section className="seats-block">
-      <Hemicycle groups={parties.filter(p => p.cargos > 0).map(p => ({ color: p.info.color, n: p.cargos, label: p.info.siglas }))} total={total} majority={majority} />
+    <section className={`seats-block${preview ? ' preview' : ''}`}>
+      {preview ? <p className="preview-tag">Vista previa con el reparto de 2023</p> : null}
+      <Hemicycle groups={shown.filter(p => p.cargos > 0).map(p => ({ color: p.info.color, n: p.cargos, label: p.info.siglas }))} total={shownTotal} majority={majority} />
       {leaders.length ? (
         <ol className="leaders">
           {leaders.map(p => (
@@ -76,7 +87,9 @@ export function Seats({ s, parties, chamber, national, mode }: { s: Scope; parti
         </ol>
       ) : null}
       <p className="seats-note">
-        {mode === 'y2023' ? `${total} ${noun} en 2023` : `${assigned} de ${total} ${noun} asignados`}
+        {preview
+          ? `Hoy se reparten ${total} ${noun}. En cuanto llegue el escrutinio, esto se sustituye por los datos de hoy`
+          : mode === 'y2023' ? `${total} ${noun} en 2023` : `${assigned} de ${total} ${noun} asignados`}
         {majority ? `. Mayoría absoluta: ${majority}` : ''}
         {chamber === 'senado' && national ? '. Los parlamentos autonómicos designan después al resto de la Cámara.' : ''}
       </p>

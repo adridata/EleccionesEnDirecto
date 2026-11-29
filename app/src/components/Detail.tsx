@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { dhondt, fmtInt, fmtPct, partyInfo, senateRace, type Catalog, type Mode, type Scope } from '../lib/model';
 import type { ChamberId } from '../lib/types';
-import { Count, PartyList, rich, Seats } from './Summary';
+import { Count, ghostOf, PartyList, rich, Seats } from './Summary';
 
 export function Detail({ s, chamber, cat, mode, partial, onBack }: { s: Scope; chamber: ChamberId; cat: Catalog | null; mode: Mode; partial: boolean; onBack: () => void }) {
   const parties = rich(s, chamber, cat);
@@ -17,7 +17,7 @@ export function Detail({ s, chamber, cat, mode, partial, onBack }: { s: Scope; c
       </div>
       {mode === 'y2023' && partial ? <p className="banner">Descargando el resultado completo de 2023 de {s.name}. Mientras tanto faltan los partidos que hoy no se presentan.</p> : null}
       <Count s={s} mode={mode} />
-      <Seats s={s} parties={parties} chamber={chamber} national={false} mode={mode} />
+      <Seats s={s} parties={parties} chamber={chamber} national={false} mode={mode} ghost={ghostOf(s, chamber, cat)} />
       {chamber === 'congreso' ? <LastSeat s={s} chamber={chamber} cat={cat} live={mode === 'live'} /> : mode === 'live' ? <SenateBallot s={s} cat={cat} /> : <p className="fine">De 2023 la API solo da los senadores por partido, no los votos de cada candidato.</p>}
       <PartyList parties={parties} started={s.started} chamber={chamber} mode={mode} />
     </div>

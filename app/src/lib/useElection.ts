@@ -2,6 +2,29 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from './api';
 import { buildCatalog, CUR_FALLBACK, PREV, pro, type Catalog } from './model';
 import catalogo from '../data/catalogo.json';
+import senadoCirc from '../data/senado-circunscripciones.json';
+
+type SenCirc = { codigo: string; nombre: string; nivel: number; scopeId: string; senadores: number };
+const SEN_CIRCS = (senadoCirc as { circunscripciones: SenCirc[] }).circunscripciones;
+
+/** Asegura que salen las 60 circunscripciones del Senado con sus senadores, aunque la API aún no los dé. */
+function completeSenate(apiCircs: RawScope[]): RawScope[] {
+  const byId = new Map(apiCircs.filter(c => c.id?.scopeId).map(c => [c.id!.scopeId, c]));
+  const byKey = new Map(apiCircs.map(c => [`${c.nivel}-${c.codigo}`, c]));
+  const used = new Set<RawScope>();
+  const out: RawScope[] = SEN_CIRCS.map(t => {
+    const api = byId.get(t.scopeId) ?? byKey.get(`${t.nivel}-${t.codigo}`);
+    if (api) {
+      used.add(api);
+      const e = api.escrutinio ?? {};
+      return { ...api, id: api.id ?? { scopeId: t.scopeId, eleccion: 3 }, escrutinio: { ...e, cargos: e.cargos || t.senadores } };
+    }
+    return { codigo: t.codigo, nombre: t.nombre, nivel: t.nivel, numMesas: 0, id: { scopeId: t.scopeId, eleccion: 3 }, escrutinio: { cargos: t.senadores, partidos: [] } };
+  });
+  // Lo que la API dé y no esté en la tabla, se añade tal cual.
+  return out.concat(apiCircs.filter(c => !used.has(c)));
+}
+const SEN_PLACEHOLDER: RawScope = { codigo: '1', nombre: 'ESPAÑA', nivel: 1, numMesas: 0, escrutinio: { cargos: 208, partidos: [] } };
 import type { ChamberId, RawScope, ScopeResponse } from './types';
 
 export const POLL_MS = 30_000;
@@ -56,7 +79,8 @@ export function useElection(chamber: ChamberId, detailScopeId: string | null) {
     try {
       const s = ac.signal;
       const catP = catalogFresh ? Promise.resolve(null) : api.catalog(s).catch(() => null);
-      const provP = api.night(chamber, 30, s);
+      // En el Senado un fallo de la API no deja la pantalla vacía: se pintan las circunscripciones de la tabla.
+      const provP = chamber === 'senado' ? api.night(chamber, 30, s).catch(() => null) : api.night(chamber, 30, s);
       const islP = chamber === 'senado' ? api.night(chamber, 70, s).catch(() => null) : Promise.resolve(null);
       const turnP = api.turnout(s).catch(() => null);
       const detP = detailScopeId ? api.scope(chamber, detailScopeId, s).catch(() => null) : Promise.resolve(null);
@@ -65,21 +89,22 @@ export function useElection(chamber: ChamberId, detailScopeId: string | null) {
       if (turn) setTurnout(turn);
       if (det?.scope && detailScopeId) setDetails(d => ({ ...d, [`${chamber}:${detailScopeId}`]: det.scope }));
 
-      let circs = prov.mapa ?? [];
+      let circs = prov?.mapa ?? [];
       if (chamber === 'senado') {
-        circs = circs.filter(c => !ISLAND_PROVINCES.has(c.codigo)).concat(isl?.mapa ?? []);
+        circs = completeSenate(circs.filter(c => !ISLAND_PROVINCES.has(c.codigo)).concat(isl?.mapa ?? []));
       }
-      const cur = (prov.mapa ?? []).find(m => m.convocatoria)?.convocatoria ?? CUR_FALLBACK;
-      const mesas = pro(prov.scope?.escrutinio?.mesasEscrutadas);
+      const natScope = prov?.scope ?? SEN_PLACEHOLDER;
+      const cur = (prov?.mapa ?? []).find(m => m.convocatoria)?.convocatoria ?? CUR_FALLBACK;
+      const mesas = pro(natScope.escrutinio?.mesasEscrutadas);
       const before = prevMesas.current[chamber];
       if (before != null && mesas < before) {
         // Nunca se publica un escrutinio que retrocede: se mantiene el anterior.
         setData(d => (d[chamber] ? { ...d, [chamber]: { ...d[chamber]!, regress: true } } : d));
       } else {
         prevMesas.current[chamber] = mesas;
-        setData(d => ({ ...d, [chamber]: { nat: prov.scope, circs, cur, regress: false } }));
+        setData(d => ({ ...d, [chamber]: { nat: natScope, circs, cur, regress: false } }));
       }
-      setError(null);
+      setError(prov ? null : 'la web de Interior no ha dado los datos del Senado; se muestran las circunscripciones sin resultados');
       setLastFetch(new Date());
     } catch (e) {
       if ((e as Error).name !== 'AbortError') {
