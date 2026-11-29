@@ -213,7 +213,7 @@ export default function App() {
             {media?.nota ? <span className="media-src"> {media.nota}</span> : null}
           </div>
         ) : null}
-        {offline && !mediaNat ? (
+        {offline && !mediaNat && (sel || tab === 'resumen' || tab === 'territorios') ? (
           <p className="banner">
             <b>El escrutinio en directo no se puede ver aquí:</b> el Ministerio del Interior no permite que otras webs lean sus datos.
             Síguelo en la <a href="https://resultados.29neleccionesgenerales.es" target="_blank" rel="noopener noreferrer">web oficial de resultados</a>.

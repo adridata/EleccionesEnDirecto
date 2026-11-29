@@ -98,7 +98,7 @@ export function Polls({ live, liveStarted, mesasPct, cat, cur }: { live: RichPar
         <div className="stamp" role="note">
           <b>Las encuestas se publican a partir de las 20:00.</b>
           La ley electoral (art. 69.7 de la LOREG) prohíbe publicar o reproducir sondeos desde cinco días antes de la votación hasta que cierran los colegios.
-          A las 20:00 aparecerán aquí las últimas encuestas de los periódicos y los sondeos a pie de urna.
+          A las 20:00 aparecerán aquí las previsiones que publicaron los periódicos y el CIS antes de la votación, y podrás compararlas con el resultado.
         </div>
       </section>
     );
@@ -114,7 +114,7 @@ export function Polls({ live, liveStarted, mesasPct, cat, cur }: { live: RichPar
 
   return (
     <section className="polls">
-      <h2 className="sec">Escaños que predecían ({polls.length} {polls.length === 1 ? 'encuesta' : 'encuestas'})</h2>
+      <h2 className="sec">Lo que predecían las encuestas ({polls.length} {polls.length === 1 ? 'encuesta' : 'encuestas'})</h2>
       <p className="fine polls-legend">
         Cada barra es la horquilla de una encuesta; la marca es la media.
         {liveStarted ? ` La línea negra es el escrutinio de hoy (${fmtPct(mesasPct, 1)} escrutado).` : ''}
