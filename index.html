@@ -1,0 +1,549 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Elecciones en Directo</title>
+<meta name="description" content="Escrutinio provisional de las elecciones generales del 29-N al Congreso, en directo desde la API oficial del Ministerio del Interior.">
+<style>
+:root{
+  --bg:#f6f5f2; --card:#ffffff; --ink:#1b1b1f; --muted:#6b6b74; --line:#e4e2dc;
+  --accent:#0b5cad; --warn:#b45309; --warn-bg:#fff4e0; --ok:#15803d; --bad:#b91c1c; --empty:#d9d7d0;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#121215; --card:#1c1c21; --ink:#ececf1; --muted:#9a9aa6; --line:#2c2c33;
+    --accent:#6aa8ec; --warn:#f0b357; --warn-bg:#2f2512; --ok:#4ade80; --bad:#f87171; --empty:#3a3a42;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#121215; --card:#1c1c21; --ink:#ececf1; --muted:#9a9aa6; --line:#2c2c33;
+  --accent:#6aa8ec; --warn:#f0b357; --warn-bg:#2f2512; --ok:#4ade80; --bad:#f87171; --empty:#3a3a42;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1080px;margin:0 auto;padding:16px}
+header.top{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 16px;margin-bottom:12px}
+h1{font-size:22px;margin:0;letter-spacing:-.01em}
+h1 small{font-weight:500;color:var(--muted);font-size:14px;margin-left:6px}
+h2{font-size:15px;margin:0 0 10px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:600}
+.badge{display:inline-block;font-size:12px;font-weight:600;padding:3px 8px;border-radius:999px;background:var(--warn-bg);color:var(--warn)}
+.status{font-size:13px;color:var(--muted)}
+.status b{color:var(--ink);font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.kpi .v{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.kpi .l{font-size:12px;color:var(--muted)}
+.kpi .s{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.progress{height:6px;background:var(--empty);border-radius:3px;overflow:hidden;margin-top:6px}
+.progress>i{display:block;height:100%;background:var(--accent);width:0;transition:width .6s}
+.grid2{display:grid;grid-template-columns:1.1fr 1fr;gap:14px}
+.scopebar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+select,button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+button{cursor:pointer}
+button:hover{border-color:var(--accent)}
+.scopename{font-size:20px;font-weight:700}
+svg.hemi{width:100%;height:auto;display:block}
+.hemi-legend{text-align:center;margin-top:-8px}
+.hemi-legend .big{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums}
+.hemi-legend .sub{font-size:12px;color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th{font-size:12px;color:var(--muted);font-weight:600;text-align:right;padding:4px 6px;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+td{padding:6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+td.party{white-space:normal}
+.sw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:7px;vertical-align:-1px}
+.bar{height:4px;border-radius:2px;margin-top:4px;opacity:.85}
+.seats{font-weight:700;font-size:16px}
+.delta{font-size:12px}
+.up{color:var(--ok)} .down{color:var(--bad)} .same{color:var(--muted)}
+.muted{color:var(--muted)}
+.note{font-size:13px;color:var(--muted)}
+.alert{background:var(--warn-bg);color:var(--warn);border-radius:8px;padding:8px 12px;font-size:14px;margin-bottom:12px}
+.provs{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px}
+.prov{border:1px solid var(--line);border-radius:10px;padding:8px 10px;cursor:pointer;background:var(--card);text-align:left;display:block;width:100%}
+.prov:hover{border-color:var(--accent)}
+.prov .n{font-weight:600;font-size:13px;display:flex;justify-content:space-between;gap:6px}
+.prov .n span{color:var(--muted);font-weight:500;font-variant-numeric:tabular-nums}
+.chips{display:flex;flex-wrap:wrap;gap:2px;margin-top:6px}
+.chips i{width:9px;height:9px;border-radius:2px;display:block;background:var(--empty)}
+.checks{list-style:none;margin:0;padding:0;font-size:13px}
+.checks li{padding:3px 0}
+.checks .k{font-weight:700;margin-right:6px}
+details summary{cursor:pointer;font-size:13px;color:var(--accent);margin-top:6px}
+.turnout td,.turnout th{text-align:right}
+.turnout td:first-child,.turnout th:first-child{text-align:left}
+.lastseat{font-size:14px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+footer{font-size:12px;color:var(--muted);margin:20px 0 40px}
+footer a{color:var(--accent)}
+@media (max-width:760px){
+  .kpis{grid-template-columns:repeat(2,1fr)}
+  .grid2{grid-template-columns:1fr}
+  .kpi .v{font-size:22px}
+  td,th{padding:5px 4px}
+  .hide-sm{display:none}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1>Elecciones Generales 29-N <small>Congreso</small></h1>
+    <div><span class="badge" id="badge">Escrutinio provisional · sin validez jurídica</span></div>
+  </header>
+  <div class="status" id="status">Cargando…</div>
+  <div id="alerts" style="margin-top:12px"></div>
+
+  <div class="scopebar">
+    <span class="scopename" id="scopeName">España</span>
+    <select id="scopeSel" aria-label="Ámbito"><option value="ES">España</option></select>
+    <button id="backBtn" hidden>← España</button>
+  </div>
+
+  <section class="card">
+    <div class="kpis">
+      <div class="kpi"><div class="l">Mesas escrutadas</div><div class="v" id="kMesas">–</div><div class="progress"><i id="pMesas"></i></div><div class="s" id="sMesas"></div></div>
+      <div class="kpi"><div class="l">Participación</div><div class="v" id="kPart">–</div><div class="s" id="sPart"></div></div>
+      <div class="kpi"><div class="l">Votos válidos</div><div class="v" id="kVal">–</div><div class="s" id="sVal"></div></div>
+      <div class="kpi"><div class="l">Blanco / Nulo</div><div class="v" id="kBN">–</div><div class="s" id="sBN"></div></div>
+    </div>
+  </section>
+
+  <div class="grid2">
+    <section class="card">
+      <h2 id="hemiTitle">Reparto de escaños</h2>
+      <svg class="hemi" id="hemi" viewBox="0 0 400 215" role="img" aria-label="Hemiciclo"></svg>
+      <div class="hemi-legend"><div class="big" id="hemiBig"></div><div class="sub" id="hemiSub"></div></div>
+      <div class="lastseat" id="lastSeat" hidden></div>
+    </section>
+    <section class="card">
+      <h2>Resultados</h2>
+      <table id="tbl">
+        <thead><tr><th>Candidatura</th><th>Votos</th><th>%</th><th>Esc.</th><th class="hide-sm">vs 2023</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <details id="moreWrap" hidden><summary id="moreSum">Ver todas</summary><table><tbody id="tblMore"></tbody></table></details>
+    </section>
+  </div>
+
+  <section class="card" id="turnoutCard">
+    <h2>Avances de participación</h2>
+    <table class="turnout"><thead><tr><th>Hora</th><th>2026</th><th>2023</th><th>Diferencia</th></tr></thead><tbody id="turnout"></tbody></table>
+  </section>
+
+  <section class="card" id="provCard">
+    <h2>Por provincia</h2>
+    <div class="provs" id="provs"></div>
+  </section>
+
+  <section class="card">
+    <h2>Comprobaciones propias</h2>
+    <p class="note" style="margin-top:0">Validación técnica de los datos recibidos: coherencia aritmética, D'Hondt recalculado y que el escrutinio no retroceda. No convierte el dato en oficial.</p>
+    <ul class="checks" id="checks"></ul>
+  </section>
+
+  <footer>
+    Fuente: <a href="https://resultados.29neleccionesgenerales.es" rel="noopener">Ministerio del Interior – resultados provisionales</a>. Se actualiza cada 30 s.
+    Los resultados oficiales los proclaman las Juntas Electorales tras el escrutinio general.
+    · <a href="?demo=2023">Modo demo (datos de 2023)</a> · <a href="./">Modo en directo</a>
+  </footer>
+</div>
+
+<script>
+"use strict";
+const BASE = 'https://resultados.29neleccionesgenerales.es/backend-difu';
+const ESP = '00000000000000000000000b';
+const ELEC = 2;              // 2 = Congreso
+const ORD = 1;
+const CUR_FALLBACK = '11-26';
+const PREV = '07-23';
+const POLL_MS = 30000;
+const THRESHOLD = 0.03;      // Congreso: 3 % de votos válidos por circunscripción
+const MAJORITY = 176;
+const DEMO = new URLSearchParams(location.search).get('demo') === '2023';
+
+const URLS = {
+  catalog: `${BASE}/nomenclator/getPartidosColorAgrup`,
+  config: `${BASE}/web/getConfig`,
+  night: `${BASE}/scope/data/getScopeData/${ESP}/${ORD}/${ELEC}/1/1/30`,
+  day: `${BASE}/scope/data/getScopeData/${ESP}/${ORD}/${ELEC}/0/1/30`,
+};
+
+const state = { catalog: null, night: null, day: null, view: 'ES', lastFetch: null, prevMesas: null, regress: false, error: null, cur: CUR_FALLBACK };
+
+// ---------- utilidades ----------
+const $ = id => document.getElementById(id);
+const fmtInt = n => (n == null || isNaN(n)) ? '–' : Math.round(n).toLocaleString('es-ES');
+const fmtPct = (n, d = 2) => (n == null || isNaN(n)) ? '–' : n.toLocaleString('es-ES', { minimumFractionDigits: d, maximumFractionDigits: d }) + ' %';
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const safeColor = c => /^#[0-9a-fA-F]{3,8}$/.test(c || '') ? c : '#888888';
+const pro = o => (o && typeof o === 'object') ? o.pro : o;
+const fmtTime = iso => { try { return new Date(iso).toLocaleTimeString('es-ES', { timeZone: 'Europe/Madrid', hour: '2-digit', minute: '2-digit', second: '2-digit' }); } catch { return '–'; } };
+
+async function getJSON(url) {
+  const r = await fetch(url, { cache: 'no-store' });
+  if (!r.ok) throw new Error(`HTTP ${r.status} en ${url.replace(BASE, '')}`);
+  return r.json();
+}
+
+// ---------- catálogo de partidos ----------
+// En el ámbito nacional los códigos son de "agrupación"; en provincias, de candidatura.
+function buildCatalog(raw) {
+  const out = {};
+  const el = (raw.elecciones || []).find(e => e.eleccion === ELEC);
+  if (!el) return out;
+  for (const [conv, v] of Object.entries(el.convocatoria)) {
+    const byKey = v.partidos || {};
+    const byAgr = {};
+    for (const [k, p] of Object.entries(byKey)) {
+      if (!byAgr[p.agrupacion] || k === p.agrupacion) byAgr[p.agrupacion] = p;
+    }
+    out[conv] = { byKey, byAgr };
+  }
+  return out;
+}
+function partyInfo(code, conv, nivel) {
+  const c = state.catalog?.[conv];
+  const p = c ? (nivel === 1 ? (c.byAgr[code] || c.byKey[code]) : (c.byKey[code] || c.byAgr[code])) : null;
+  return p ? { siglas: p.siglas, nombre: p.nombre, color: safeColor(p.color), agr: p.agrupacion }
+           : { siglas: `Cand. ${code}`, nombre: '', color: '#888888', agr: code };
+}
+
+// ---------- normalización ----------
+function normalize(scope) {
+  const e = scope.escrutinio || {};
+  const nivel = scope.nivel;
+  if (!DEMO) {
+    const parties = (e.partidos || []).filter(p => p.codigo !== '00').map(p => {
+      const enf = (p.partidosEnfrentamiento || []).find(x => x.convocatoria === PREV);
+      return { code: p.codigo, conv: state.cur, votos: pro(p.votos) || 0, pct: pro(p.porcentaje) || 0, cargos: pro(p.cargos) || 0,
+               prev: enf ? { pct: pro(enf.porcentaje), cargos: pro(enf.cargos) } : null };
+    });
+    return {
+      name: scope.nombre, nivel, numMesas: scope.numMesas, seats: e.cargos || 0, parties,
+      mesas: pro(e.mesasEscrutadas) || 0, mesasPct: pro(e.porcMesasEscrutadas) || 0,
+      censoPct: pro(e.porcCensoNocheEscrutado), participacion: pro(e.participacion),
+      validos: pro(e.votosValidos) || 0, blancos: pro(e.votosBlancos) || 0, nulos: pro(e.votosNulos) || 0,
+      votosPartidos: pro(e.votosPartidos) || 0, pBlancos: pro(e.porcVotosBlancos), pNulos: pro(e.porcVotosNulos),
+      fecha: pro(e.fecha), ultimo: e.partidoUltimoEscano, cercano: e.partidoCercano,
+      prevPart: pro(e.escrutinioAnt?.[0]?.participacion),
+    };
+  }
+  // DEMO: se pinta el resultado de 2023 que la propia API trae como comparación.
+  const a = (e.escrutinioAnt || []).find(x => x.convocatoria === PREV) || {};
+  const seen = new Map();
+  for (const p of e.partidos || []) for (const x of p.partidosEnfrentamiento || []) {
+    if (x.convocatoria === PREV && !seen.has(x.codigo))
+      seen.set(x.codigo, { code: x.codigo, conv: PREV, votos: pro(x.votos) || 0, pct: pro(x.porcentaje) || 0, cargos: pro(x.cargos) || 0, prev: null });
+  }
+  return {
+    name: scope.nombre, nivel, numMesas: scope.numMesas, seats: e.cargos || 0, parties: [...seen.values()],
+    mesas: pro(a.mesasEscrutadas) || 0, mesasPct: 100, censoPct: 100, participacion: pro(a.participacion),
+    validos: pro(a.votosValidos) || 0, blancos: pro(a.votosBlancos) || 0, nulos: pro(a.votosNulos) || 0,
+    votosPartidos: pro(a.votosPartidos) || 0, pBlancos: pro(a.porcVotosBlancos), pNulos: pro(a.porcVotosNulos),
+    fecha: null, ultimo: null, cercano: null, prevPart: null,
+  };
+}
+
+// ---------- D'Hondt ----------
+function dhondt(parties, seats, validos) {
+  const min = THRESHOLD * validos;
+  const elig = parties.filter(p => p.votos > 0 && p.votos >= min);
+  const res = Object.fromEntries(parties.map(p => [p.code, 0]));
+  if (!seats || !elig.length) return { seats: res, lastQ: null, lastCode: null, need: {} };
+  const qs = [];
+  for (const p of elig) for (let d = 1; d <= seats; d++) qs.push({ code: p.code, q: p.votos / d, votos: p.votos });
+  // Desempate: mayor cociente, y a igualdad, más votos totales (art. 163.1.d LOREG; el sorteo se ignora).
+  qs.sort((x, y) => y.q - x.q || y.votos - x.votos);
+  const win = qs.slice(0, seats);
+  for (const w of win) res[w.code]++;
+  const last = win[win.length - 1];
+  // Votos que le faltan a cada candidatura para arrebatar el último escaño (aprox.: sin cambiar el resto).
+  const need = {};
+  for (const p of parties) {
+    if (p.code === last.code) continue;
+    const s = res[p.code] || 0;
+    let n = Math.floor(last.q * (s + 1)) - p.votos + 1;
+    if (p.votos < min) n = Math.max(n, Math.ceil(min) - p.votos);
+    need[p.code] = Math.max(1, n);
+  }
+  return { seats: res, lastQ: last.q, lastCode: last.code, need };
+}
+
+// ---------- hemiciclo ----------
+function hemicycle(svg, groups, total) {
+  // groups: [{color, n, label}] en orden; huecos = total - asignados
+  const W = 400, H = 215, cx = W / 2, cy = 205, R = 190;
+  const rows = total <= 10 ? 1 : total <= 40 ? 3 : Math.max(4, Math.round(Math.sqrt(total / 3.6)));
+  const r0 = rows === 1 ? 1 : 0.42;
+  const radii = Array.from({ length: rows }, (_, i) => rows === 1 ? 1 : r0 + i * (1 - r0) / (rows - 1));
+  const sumR = radii.reduce((a, b) => a + b, 0);
+  let counts = radii.map(r => Math.max(1, Math.round(total * r / sumR)));
+  let diff = total - counts.reduce((a, b) => a + b, 0);
+  for (let i = rows - 1; diff !== 0; i = (i - 1 + rows) % rows) { counts[i] += diff > 0 ? 1 : -1; diff += diff > 0 ? -1 : 1; }
+  const pts = [];
+  radii.forEach((r, i) => {
+    const n = counts[i];
+    for (let k = 0; k < n; k++) {
+      const ang = n === 1 ? Math.PI / 2 : Math.PI - (k / (n - 1)) * Math.PI;
+      pts.push({ x: cx + Math.cos(ang) * r * R, y: cy - Math.sin(ang) * r * R, ang, r });
+    }
+  });
+  pts.sort((a, b) => b.ang - a.ang || a.r - b.r);
+  const rowGap = rows === 1 ? 40 : (1 - r0) * R / (rows - 1);
+  const arc = Math.PI * R / Math.max(...counts);
+  const dot = Math.max(2, Math.min(rowGap, arc, 22) * 0.42);
+  const colors = [];
+  for (const g of groups) for (let i = 0; i < g.n; i++) colors.push(g.color);
+  let html = '';
+  pts.forEach((p, i) => {
+    const c = colors[i] || 'var(--empty)';
+    html += `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${dot.toFixed(2)}" fill="${c}"></circle>`;
+  });
+  if (total === 350) {
+    // marca de la mayoría absoluta
+    html += `<line x1="${cx}" y1="${cy - R - 8}" x2="${cx}" y2="${cy - R * r0 + 12}" stroke="var(--ink)" stroke-width="1" stroke-dasharray="3 3" opacity=".5"></line>`;
+  }
+  svg.innerHTML = html;
+}
+
+// ---------- render ----------
+function currentScope() {
+  const n = state.night;
+  if (!n) return null;
+  if (state.view === 'ES') return n.scope;
+  return (n.mapa || []).find(m => m.codigo === state.view) || n.scope;
+}
+
+function render() {
+  const raw = currentScope();
+  if (!raw) return;
+  const s = normalize(raw);
+  const started = DEMO || s.mesas > 0;
+
+  // estado
+  const when = state.lastFetch ? state.lastFetch.toLocaleTimeString('es-ES', { timeZone: 'Europe/Madrid' }) : '–';
+  let st = DEMO ? '<b>MODO DEMO</b>: resultados provisionales de las generales de julio de 2023. ' : '';
+  st += started && s.fecha ? `Dato oficial de las <b>${fmtTime(s.fecha)}</b> · ` : '';
+  st += `Consultado ${when} · próxima actualización en 30 s`;
+  $('status').innerHTML = st;
+  $('badge').textContent = DEMO ? 'Demo · datos de 2023' : 'Escrutinio provisional · sin validez jurídica';
+
+  const alerts = [];
+  if (state.error) alerts.push(`No se pudo actualizar (${esc(state.error)}). Se muestran los últimos datos recibidos.`);
+  if (state.regress) alerts.push('La fuente ha enviado un escrutinio con menos mesas que el anterior. Se mantiene el dato previo hasta que se corrija.');
+  if (DEMO && state.view !== 'ES') alerts.push('Demo: en provincias la API solo trae los datos de 2023 de los partidos que repiten candidatura, así que faltan algunos (p. ej. Sumar). En directo los datos son completos.');
+  if (!started) alerts.push('El escrutinio aún no ha empezado. Interior publica los primeros resultados cuando cierran los colegios de Canarias (21:00 hora peninsular). Mientras tanto, abajo tienes los avances de participación.');
+  $('alerts').innerHTML = alerts.map(a => `<div class="alert">${a}</div>`).join('');
+
+  // ámbito
+  $('scopeName').textContent = state.view === 'ES' ? 'España' : s.name;
+  $('backBtn').hidden = state.view === 'ES';
+  $('scopeSel').value = state.view;
+
+  // KPIs
+  $('kMesas').textContent = fmtPct(s.mesasPct);
+  $('pMesas').style.width = Math.min(100, s.mesasPct || 0) + '%';
+  $('sMesas').textContent = `${fmtInt(s.mesas)} de ${fmtInt(s.numMesas)} mesas`;
+  $('kPart').textContent = started ? fmtPct(s.participacion) : '–';
+  $('sPart').textContent = s.prevPart != null && started ? `2023: ${fmtPct(s.prevPart)}` : '';
+  $('kVal').textContent = started ? fmtInt(s.validos) : '–';
+  $('sVal').textContent = '';
+  $('kBN').textContent = started ? `${fmtPct(s.pBlancos)} / ${fmtPct(s.pNulos)}` : '–';
+  $('sBN').textContent = started ? `${fmtInt(s.blancos)} / ${fmtInt(s.nulos)} votos` : '';
+
+  // partidos
+  const parties = s.parties.map(p => ({ ...p, info: partyInfo(p.code, p.conv, s.nivel) }))
+    .sort((a, b) => b.cargos - a.cargos || b.votos - a.votos);
+  const main = parties.filter(p => p.cargos > 0 || p.pct >= 1);
+  const rest = parties.filter(p => !(p.cargos > 0 || p.pct >= 1) && p.votos > 0);
+  const maxPct = Math.max(1, ...parties.map(p => p.pct));
+  const row = p => {
+    let d = '';
+    if (p.prev && started) {
+      const ds = p.cargos - (p.prev.cargos || 0), dp = p.pct - (p.prev.pct || 0);
+      const cls = v => v > 0 ? 'up' : v < 0 ? 'down' : 'same';
+      d = `<span class="delta ${cls(ds)}">${ds > 0 ? '+' : ''}${ds} esc.</span><br><span class="delta ${cls(dp)}">${dp > 0 ? '+' : ''}${dp.toFixed(1).replace('.', ',')} pt</span>`;
+    }
+    return `<tr><td class="party"><span class="sw" style="background:${p.info.color}"></span><b title="${esc(p.info.nombre)}">${esc(p.info.siglas)}</b>
+      <div class="bar" style="background:${p.info.color};width:${(p.pct / maxPct * 100).toFixed(1)}%"></div></td>
+      <td>${fmtInt(p.votos)}</td><td>${fmtPct(p.pct)}</td><td class="seats">${p.cargos}</td><td class="hide-sm">${d}</td></tr>`;
+  };
+  const tbody = $('tbl').querySelector('tbody');
+  tbody.innerHTML = started ? (main.map(row).join('') || '<tr><td colspan="5" class="muted">Sin datos todavía</td></tr>')
+                            : '<tr><td colspan="5" class="muted">Sin votos escrutados todavía</td></tr>';
+  $('moreWrap').hidden = !started || !rest.length;
+  $('moreSum').textContent = `Ver otras ${rest.length} candidaturas`;
+  $('tblMore').innerHTML = rest.map(row).join('');
+
+  // hemiciclo
+  const total = s.seats || (s.nivel === 1 ? 350 : 0);
+  const assigned = parties.reduce((a, p) => a + p.cargos, 0);
+  hemicycle($('hemi'), parties.filter(p => p.cargos > 0).map(p => ({ color: p.info.color, n: p.cargos })), total);
+  $('hemiTitle').textContent = state.view === 'ES' ? 'Congreso · 350 escaños' : `${s.name} · ${total} escaños`;
+  const leader = parties[0];
+  if (started && leader && leader.cargos > 0) {
+    $('hemiBig').innerHTML = `<span style="color:${leader.info.color}">${esc(leader.info.siglas)} ${leader.cargos}</span>`;
+    $('hemiSub').textContent = state.view === 'ES'
+      ? `Mayoría absoluta: ${MAJORITY} · asignados ${assigned} de ${total}`
+      : `Asignados ${assigned} de ${total}`;
+  } else {
+    $('hemiBig').textContent = '';
+    $('hemiSub').textContent = state.view === 'ES' ? `Mayoría absoluta: ${MAJORITY}` : '';
+  }
+
+  // último escaño (solo provincias, calculado con D'Hondt propio)
+  const ls = $('lastSeat');
+  if (state.view !== 'ES' && started && total > 0 && !DEMO) {
+    const dh = dhondt(s.parties, total, s.validos);
+    if (dh.lastCode) {
+      const lastInfo = partyInfo(dh.lastCode, parties[0].conv, s.nivel);
+      const cands = Object.entries(dh.need).sort((a, b) => a[1] - b[1]).slice(0, 2);
+      ls.hidden = false;
+      ls.innerHTML = `<b>Último escaño:</b> <span class="sw" style="background:${lastInfo.color}"></span>${esc(lastInfo.siglas)}<br>` +
+        cands.map(([c, n]) => { const i = partyInfo(c, parties[0].conv, s.nivel); return `<span class="muted">A ${esc(i.siglas)} le faltan ≈ ${fmtInt(n)} votos para quitárselo</span>`; }).join('<br>');
+    } else ls.hidden = true;
+  } else ls.hidden = true;
+
+  renderTurnout();
+  renderProvinces();
+  renderChecks();
+}
+
+function renderTurnout() {
+  const d = state.day;
+  let av = null;
+  if (d) {
+    const sc = state.view === 'ES' ? d.scope : (d.mapa || []).find(m => m.codigo === state.view);
+    av = sc?.avances?.avances;
+  }
+  if (!av || !av.length) { $('turnout').innerHTML = '<tr><td colspan="4" class="muted">Sin datos</td></tr>'; return; }
+  $('turnout').innerHTML = av.map(a => {
+    const now = pro(a.participacion), prev = pro(a.avancesAnt?.[0]?.participacion);
+    const has = (pro(a.mesas) || 0) > 0 || now > 0;
+    const dd = has && prev != null ? now - prev : null;
+    return `<tr><td>${esc(a.hora)}</td><td><b>${has ? fmtPct(now) : '<span class="muted">pendiente</span>'}</b></td><td>${fmtPct(prev)}</td>
+      <td class="${dd == null ? '' : dd > 0 ? 'up' : dd < 0 ? 'down' : 'same'}">${dd == null ? '–' : (dd > 0 ? '+' : '') + dd.toFixed(2).replace('.', ',') + ' pt'}</td></tr>`;
+  }).join('');
+}
+
+function renderProvinces() {
+  const mapa = state.night?.mapa || [];
+  const items = mapa.map(m => ({ m, s: normalize(m) }))
+    .sort((a, b) => a.s.name.localeCompare(b.s.name, 'es'));
+  $('provs').innerHTML = items.map(({ m, s }) => {
+    const ps = s.parties.map(p => ({ ...p, info: partyInfo(p.code, p.conv, s.nivel) })).filter(p => p.cargos > 0)
+      .sort((a, b) => b.cargos - a.cargos || b.votos - a.votos);
+    const chips = [];
+    for (const p of ps) for (let i = 0; i < p.cargos; i++) chips.push(`<i style="background:${p.info.color}" title="${esc(p.info.siglas)}"></i>`);
+    while (chips.length < s.seats) chips.push('<i></i>');
+    return `<button class="prov" data-code="${esc(m.codigo)}"><div class="n">${esc(titleCase(s.name))}<span>${fmtPct(s.mesasPct, 1)}</span></div><div class="chips">${chips.join('')}</div></button>`;
+  }).join('');
+}
+
+function titleCase(s) {
+  return String(s).toLowerCase().replace(/(^|[\s\/(-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
+}
+
+// ---------- validación propia ----------
+function renderChecks() {
+  const n = state.night;
+  if (!n) return;
+  const out = [];
+  const add = (ok, txt) => out.push({ ok, txt });
+  const nat = normalize(n.scope);
+  const provs = (n.mapa || []).map(normalize);
+  const started = DEMO || nat.mesas > 0;
+  if (DEMO) { $('checks').innerHTML = '<li class="muted">No se aplican en modo demo: los datos de 2023 por provincia que da la API están incompletos.</li>'; return; }
+  if (!started) { $('checks').innerHTML = '<li class="muted">Se activan cuando empiece el escrutinio.</li>'; return; }
+
+  // 1. válidos = candidaturas + blancos
+  const bad1 = [nat, ...provs].filter(s => Math.abs(s.validos - (s.votosPartidos + s.blancos)) > 0);
+  add(!bad1.length, `Votos válidos = votos a candidaturas + blancos` + (bad1.length ? ` · falla en ${bad1.map(s => esc(s.name)).slice(0, 5).join(', ')}` : ''));
+
+  // 2. suma de votos por partido = votos a candidaturas
+  const bad2 = provs.filter(s => Math.abs(s.parties.reduce((a, p) => a + p.votos, 0) - s.votosPartidos) > 0);
+  add(!bad2.length, `Suma de votos por partido = total de votos a candidaturas (52 circunscripciones)` + (bad2.length ? ` · falla en ${bad2.map(s => esc(s.name)).slice(0, 5).join(', ')}` : ''));
+
+  // 3. D'Hondt propio = escaños oficiales en cada provincia
+  const bad3 = [];
+  for (const s of provs) {
+    if (!s.seats || !s.validos) continue;
+    const dh = dhondt(s.parties, s.seats, s.validos);
+    if (s.parties.some(p => (dh.seats[p.code] || 0) !== p.cargos)) bad3.push(s.name);
+  }
+  add(!bad3.length, `D'Hondt recalculado (barrera 3 %) coincide con los escaños oficiales` + (bad3.length ? ` · difiere en ${bad3.map(esc).slice(0, 6).join(', ')}` : ''));
+
+  // 4. suma provincial por agrupación = nacional
+  const agg = {};
+  for (const s of provs) for (const p of s.parties) {
+    const a = partyInfo(p.code, p.conv, s.nivel).agr;
+    agg[a] = (agg[a] || 0) + p.cargos;
+  }
+  const natByAgr = {};
+  for (const p of nat.parties) { const a = partyInfo(p.code, p.conv, 1).agr; natByAgr[a] = (natByAgr[a] || 0) + p.cargos; }
+  const keys = new Set([...Object.keys(agg), ...Object.keys(natByAgr)]);
+  const bad4 = [...keys].filter(k => (agg[k] || 0) !== (natByAgr[k] || 0));
+  add(!bad4.length, `Escaños por provincia suman el total nacional por partido` + (bad4.length ? ` · difiere en ${bad4.map(k => esc(partyInfo(k, nat.parties[0]?.conv || state.cur, 1).siglas)).slice(0, 6).join(', ')}` : ''));
+
+  // 5. total de escaños
+  const totalSeats = nat.parties.reduce((a, p) => a + p.cargos, 0);
+  add(totalSeats <= 350, `Escaños asignados: ${totalSeats} de 350`);
+
+  // 6. el escrutinio no retrocede
+  add(!state.regress, 'El número de mesas escrutadas no ha bajado entre actualizaciones');
+
+  $('checks').innerHTML = out.map(c => `<li><span class="k ${c.ok ? 'up' : 'down'}">${c.ok ? '✓' : '✗'}</span>${c.txt}</li>`).join('');
+}
+
+// ---------- ciclo de actualización ----------
+async function refresh() {
+  try {
+    if (!state.catalog) state.catalog = buildCatalog(await getJSON(URLS.catalog));
+    const [night, day] = await Promise.all([getJSON(URLS.night), getJSON(URLS.day).catch(() => null)]);
+    const conv = night?.mapa?.[0]?.convocatoria;
+    if (conv) state.cur = conv;
+    const mesas = pro(night?.scope?.escrutinio?.mesasEscrutadas) || 0;
+    if (state.prevMesas != null && mesas < state.prevMesas && !DEMO) {
+      state.regress = true;            // no se publica un escrutinio que retrocede
+    } else {
+      state.regress = false;
+      state.night = night;
+      state.prevMesas = mesas;
+    }
+    if (day) state.day = day;
+    state.error = null;
+    state.lastFetch = new Date();
+    if ($('scopeSel').options.length <= 1) fillSelect();
+  } catch (err) {
+    state.error = err.message || String(err);
+  }
+  render();
+}
+
+function fillSelect() {
+  const sel = $('scopeSel');
+  const items = (state.night?.mapa || []).map(m => [m.codigo, titleCase(m.nombre)]).sort((a, b) => a[1].localeCompare(b[1], 'es'));
+  sel.innerHTML = '<option value="ES">España</option>' + items.map(([c, n]) => `<option value="${esc(c)}">${esc(n)}</option>`).join('');
+  sel.value = state.view;
+}
+
+function setView(v) {
+  state.view = v || 'ES';
+  const h = state.view === 'ES' ? '' : '#p=' + state.view;
+  if (location.hash !== h) history.replaceState(null, '', location.pathname + location.search + h);
+  render();
+  if (state.view !== 'ES') window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+$('scopeSel').addEventListener('change', e => setView(e.target.value));
+$('backBtn').addEventListener('click', () => setView('ES'));
+$('provs').addEventListener('click', e => { const b = e.target.closest('.prov'); if (b) setView(b.dataset.code); });
+const m = location.hash.match(/p=([0-9]{2})/);
+if (m) state.view = m[1];
+
+refresh();
+setInterval(refresh, POLL_MS);
+</script>
+</body>
+</html>
