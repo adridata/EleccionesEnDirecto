@@ -185,10 +185,10 @@ table { width: 100%; border-collapse: collapse; }
 /* barra inferior */
 .tabs {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; background: var(--paper); border-top: 1px solid var(--rule);
-  display: grid; grid-template-columns: repeat(4, 1fr); padding-bottom: env(safe-area-inset-bottom);
+  display: grid; grid-template-columns: repeat(5, 1fr); padding-bottom: env(safe-area-inset-bottom);
   max-width: 640px; margin: 0 auto;
 }
-.tabs button { height: var(--tabbar); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 11.5px; color: var(--ink-2); position: relative; }
+.tabs button { height: var(--tabbar); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 10.5px; color: var(--ink-2); position: relative; letter-spacing: -0.01em; }
 .tabs button[aria-current='page'] { color: var(--ink); font-weight: 700; }
 .tabs .badge { position: absolute; top: 8px; right: calc(50% - 22px); background: var(--down); color: #fff; font-size: 10px; min-width: 16px; height: 16px; border-radius: 8px; display: grid; place-items: center; padding: 0 4px; }
 
@@ -220,3 +220,39 @@ table { width: 100%; border-collapse: collapse; }
 .app.mode-y2023 .seats-block { outline: 2px dashed color-mix(in srgb, var(--ink) 35%, transparent); outline-offset: -2px; }
 .progress-note { margin: 0 0 10px; }
 .terr-row.partial .chips { opacity: .45; }
+
+/* ---------- encuestas ---------- */
+.polls-legend { margin: -4px 0 12px; }
+.strips { display: grid; gap: 18px; }
+.strip { --lab: 84px; }
+.strip-axis { display: flex; justify-content: space-between; margin-left: var(--lab); font-size: 11px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.strip-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 4px; }
+.strip-siglas { font-weight: 850; font-stretch: 78%; font-size: 18px; color: var(--ink); border-left: 5px solid var(--pc); padding-left: 7px; line-height: 1.1; }
+.strip-avg { font-size: 13px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.strip-actual { margin-left: auto; font-size: 14px; font-weight: 750; font-variant-numeric: tabular-nums; }
+.strip-track { position: relative; padding: 2px 0; }
+.strip-row { display: grid; grid-template-columns: var(--lab) 1fr; align-items: center; height: 18px; }
+.strip-label { font-size: 11.5px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 6px; }
+.strip-bar-area { position: relative; height: 8px; background: color-mix(in srgb, var(--empty) 55%, transparent); border-radius: 4px; }
+.strip-bar { position: absolute; top: 0; height: 8px; border-radius: 4px; background: var(--pc); }
+.strip-mean { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--pc); opacity: .55; }
+.strip-real { position: absolute; top: -4px; bottom: -4px; width: 3px; margin-left: -1.5px; background: var(--ink); border-radius: 2px; }
+.rank { list-style: none; margin: 0; padding: 0; counter-reset: r; }
+.rank li { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--rule); counter-increment: r; }
+.rank li span::before { content: counter(r) '.'; font-weight: 800; margin-right: 8px; font-variant-numeric: tabular-nums; }
+.rank small { color: var(--ink-2); margin-left: 4px; }
+.rank b { font-variant-numeric: tabular-nums; }
+.poll-cards { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.poll-card { background: var(--sheet); border: 1px solid var(--rule); border-radius: 12px; padding: 12px 14px; }
+.poll-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.poll-top b { font-size: 17px; font-weight: 850; font-stretch: 80%; }
+.poll-kind { font-size: 12px; border: 1px solid var(--ink-2); border-radius: 999px; padding: 1px 8px; color: var(--ink-2); }
+.poll-kind.exit { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.poll-meta { font-size: 13px; color: var(--ink-2); margin: 4px 0 8px; }
+.poll-parties { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.poll-parties li { display: flex; align-items: baseline; gap: 5px; border-left: 4px solid var(--pc); padding-left: 6px; }
+.pp-s { font-weight: 700; font-stretch: 80%; font-size: 14px; }
+.pp-e { font-weight: 800; font-variant-numeric: tabular-nums; }
+.pp-v { font-size: 12px; color: var(--ink-2); }
+.poll-src { font-size: 12.5px; color: var(--ink-2); margin: 8px 0 0; }
+code { font-size: .92em; }

@@ -46,3 +46,42 @@ Formato: `getScopeData/{scopeId}/{orden}/{elección: 2 Congreso, 3 Senado}/{0 d�
 Son endpoints no documentados y pueden cambiar sin aviso. Responden con `Access-Control-Allow-Origin: *`, pero bloquean clientes que no son un navegador.
 
 **Pendiente de validar con datos reales:** la estructura de las respuestas del Senado se ha deducido de los esquemas del código oficial y se ha probado con datos sintéticos.
+
+## Encuestas
+
+La pestaña **Encuestas** lee `encuestas.json`, que está junto a la app (en la rama `gh-pages`; la fuente es `app/public/encuestas.json`). La app la vuelve a leer cada minuto.
+
+- **Embargo legal:** el art. 69.7 de la LOREG prohíbe publicar o reproducir encuestas desde cinco días antes de la votación hasta el cierre de los colegios. La app no muestra nada ni carga el fichero antes de las 20:00 (hora peninsular) del 29-N. **El fichero publicado debe seguir vacío hasta esa hora.**
+- **Qué muestra:**
+  - Por partido, la horquilla de escaños de cada encuesta, la media y, con el escrutinio en marcha, el resultado real.
+  - Una clasificación de qué encuesta se acerca más (error medio por partido).
+  - Una ficha de cada encuesta con el enlace a su fuente.
+- **Actualizarla rápido desde el móvil:** edita `encuestas.json` directamente en la rama `gh-pages` en GitHub; Pages la vuelve a publicar en un minuto. Antes de volver a ejecutar `npm run deploy`, copia esos cambios a `app/public/encuestas.json`, porque el deploy los sobrescribe.
+
+```json
+{
+  "actualizado": "29-11-2026 20:10",
+  "encuestas": [
+    {
+      "id": "40db-elpais-pie-urna",
+      "medio": "El País / SER",
+      "encuestadora": "40dB",
+      "tipo": "pie de urna",
+      "publicada": "2026-11-29",
+      "muestra": 10000,
+      "fuente": "https://…",
+      "verificada": true,
+      "partidos": [
+        { "siglas": "PP", "escanos": [140, 150], "voto": 33.1 },
+        { "siglas": "PSOE", "escanos": 124 }
+      ]
+    }
+  ]
+}
+```
+
+- `tipo` admite `encuesta`, `tracking` o `pie de urna`.
+- `escanos` es un número o una horquilla `[mín, máx]`.
+- `voto` es opcional.
+- `verificada: false` marca las cifras tomadas de otro medio que las cita, no de la fuente original.
+- Las siglas se emparejan con el catálogo oficial de partidos para el color y la comparación. Si no casan, se puede indicar `agr` con el código de agrupación.

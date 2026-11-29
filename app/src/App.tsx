@@ -7,9 +7,10 @@ import { Count, PartyList, rich, Seats } from './components/Summary';
 import { Territories } from './components/Territories';
 import { Detail } from './components/Detail';
 import { DataTab, Turnout } from './components/Extra';
+import { Polls } from './components/Polls';
 import congreso2023 from './data/congreso-2023.json';
 
-type Tab = 'resumen' | 'territorios' | 'participacion' | 'datos';
+type Tab = 'resumen' | 'territorios' | 'encuestas' | 'participacion' | 'datos';
 type Pick = 'auto' | Mode;
 const Q = new URLSearchParams(location.search);
 const FORCE_2023 = Q.get('demo') === '2023' || Q.get('ver') === '2023';
@@ -18,7 +19,7 @@ const EMBED_2023 = congreso2023 as unknown as RawScope;
 function readHash() {
   const h = new URLSearchParams(location.hash.slice(1));
   const c = h.get('c') === 'senado' ? 'senado' : 'congreso';
-  const t = (['resumen', 'territorios', 'participacion', 'datos'] as Tab[]).find(x => x === h.get('t')) ?? 'resumen';
+  const t = (['resumen', 'territorios', 'encuestas', 'participacion', 'datos'] as Tab[]).find(x => x === h.get('t')) ?? 'resumen';
   return { chamber: c as ChamberId, tab: t, sel: h.get('p') };
 }
 
@@ -138,7 +139,7 @@ export default function App() {
       </header>
 
       <main className="main">
-        {mode === 'y2023' ? (
+        {mode === 'y2023' && (sel || tab === 'resumen' || tab === 'territorios') ? (
           <div className="stamp" role="note">
             <b>Resultados de 2023, no de hoy.</b> Generales del 23 de julio de 2023, resultado oficial tras el escrutinio general.
             {pick === 'auto' && !liveStarted ? ' La app cambiará sola al escrutinio de hoy en cuanto empiece (hacia las 21:00).' : ''}
@@ -168,6 +169,11 @@ export default function App() {
             ) : null}
             <Territories circs={circs} chamber={chamber} cat={el.catalog} onOpen={open} />
           </>
+        ) : tab === 'encuestas' ? (
+          <>
+            {chamber === 'senado' ? <p className="fine">Las encuestas predicen el Congreso; aquí se muestran siempre las del Congreso.</p> : null}
+            <Polls live={liveNat && chamber === 'congreso' ? rich(liveNat, 'congreso', el.catalog) : []} liveStarted={liveStarted && chamber === 'congreso'} mesasPct={liveNat?.mesasPct ?? 0} cat={el.catalog} cur={cur} />
+          </>
         ) : tab === 'participacion' ? (
           <Turnout data={el.turnout} />
         ) : (
@@ -179,6 +185,7 @@ export default function App() {
         {([
           ['resumen', 'Resumen', 'M4 19h16M6 19v-6M10 19V8M14 19v-9M18 19V5'],
           ['territorios', chamber === 'congreso' ? 'Provincias' : 'Circunscr.', 'M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21zM12 12.5a3 3 0 1 0 0-6 3 3 0 0 0 0 6z'],
+          ['encuestas', 'Encuestas', 'M4 20V10M9 20V4M14 20v-8M19 20v-5M3 20h18'],
           ['participacion', 'Participación', 'M8 7a3 3 0 1 0 0 .01M16 7a3 3 0 1 0 0 .01M3 20c0-3 2.5-5 5-5s5 2 5 5M11 20c0-3 2.5-5 5-5s5 2 5 5'],
           ['datos', 'Datos', 'M5 12l4 4L19 6'],
         ] as [Tab, string, string][]).map(([t, label, d]) => (
