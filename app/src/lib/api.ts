@@ -15,7 +15,7 @@ const DAY = 0;
 
 async function getJSON<T>(url: string, signal?: AbortSignal): Promise<T> {
   const r = await fetch(url, { cache: 'no-store', signal });
-  if (!r.ok) throw new Error(`La fuente respondió ${r.status}`);
+  if (!r.ok) throw new Error(`la web de Interior respondió con error ${r.status}`);
   return r.json() as Promise<T>;
 }
 

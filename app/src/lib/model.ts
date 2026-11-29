@@ -14,6 +14,9 @@ export const pro = (x: Num | unknown): number => {
   }
   return 0;
 };
+/** Valor definitivo (oficial). Se usa para los resultados de 2023. */
+export const def = (x: Num | unknown): number =>
+  x && typeof x === 'object' && 'def' in (x as object) && typeof (x as { def: unknown }).def === 'number' ? (x as { def: number }).def : pro(x);
 const proStr = (x: unknown): string | null =>
   x && typeof x === 'object' && 'pro' in x ? String((x as { pro: unknown }).pro) : typeof x === 'string' ? x : null;
 
@@ -66,18 +69,20 @@ const cleanName = (s?: string) => (s ?? '').trim();
 export const titleCase = (s: string) =>
   s.toLocaleLowerCase('es').replace(/(^|[\s/(-])(\p{L})/gu, (_m, a: string, b: string) => a + b.toLocaleUpperCase('es'));
 
-export function normalize(raw: RawScope, cur: string, demo: boolean): Scope {
+export type Mode = 'live' | 'y2023';
+
+export function normalize(raw: RawScope, cur: string, mode: Mode): Scope {
   const e = raw.escrutinio ?? {};
   const base = {
     key: raw.codigo, scopeId: raw.id?.scopeId ?? null, name: titleCase(raw.nombre ?? ''), nivel: raw.nivel,
     numMesas: raw.numMesas ?? 0, seats: e.cargos ?? 0,
   };
-  if (!demo) {
+  if (mode === 'live') {
     const parties = (e.partidos ?? []).filter(p => p.codigo !== '00').map(p => {
       const enf = (p.partidosEnfrentamiento ?? []).find(x => x.convocatoria === PREV);
       return {
         code: p.codigo, conv: cur, votos: pro(p.votos), pct: pro(p.porcentaje), cargos: pro(p.cargos),
-        prev: enf ? { pct: pro(enf.porcentaje), cargos: pro(enf.cargos) } : null,
+        prev: enf ? { pct: def(enf.porcentaje), cargos: def(enf.cargos) } : null,
       };
     });
     const candidates = (e.candidaturas ?? []).map(c => ({
@@ -95,18 +100,20 @@ export function normalize(raw: RawScope, cur: string, demo: boolean): Scope {
       fecha: mesas > 0 ? proStr(e.fecha) : null, started: mesas > 0,
     };
   }
-  // Demo: el resultado provisional de 2023 que la propia API trae como comparación.
+  // 2023: resultado oficial (valores «def») que la propia API trae como comparación.
   const a = (e.escrutinioAnt ?? []).find(x => x.convocatoria === PREV) ?? {};
   const seen = new Map<string, Party>();
   for (const p of e.partidos ?? []) for (const x of p.partidosEnfrentamiento ?? []) {
     if (x.convocatoria === PREV && !seen.has(x.codigo))
-      seen.set(x.codigo, { code: x.codigo, conv: PREV, votos: pro(x.votos), pct: pro(x.porcentaje), cargos: pro(x.cargos), prev: null });
+      seen.set(x.codigo, { code: x.codigo, conv: PREV, votos: def(x.votos), pct: def(x.porcentaje), cargos: def(x.cargos), prev: null });
   }
+  const parties = [...seen.values()];
+  const seats2023 = parties.reduce((acc, p) => acc + p.cargos, 0);
   return {
-    ...base, parties: [...seen.values()], candidates: [], mesas: pro(a.mesasEscrutadas), mesasPct: 100,
-    participacion: pro(a.participacion), prevPart: null,
-    validos: pro(a.votosValidos), blancos: pro(a.votosBlancos), nulos: pro(a.votosNulos),
-    votosPartidos: pro(a.votosPartidos), pBlancos: pro(a.porcVotosBlancos), pNulos: pro(a.porcVotosNulos),
+    ...base, seats: seats2023 || base.seats, parties, candidates: [], mesas: def(a.mesasEscrutadas), mesasPct: 100,
+    participacion: def(a.participacion), prevPart: null,
+    validos: def(a.votosValidos), blancos: def(a.votosBlancos), nulos: def(a.votosNulos),
+    votosPartidos: def(a.votosPartidos), pBlancos: def(a.porcVotosBlancos), pNulos: def(a.porcVotosNulos),
     fecha: null, started: true,
   };
 }
@@ -147,8 +154,8 @@ export function senateRace(s: Scope) {
 // ---------- comprobaciones ----------
 export interface Check { ok: boolean; text: string }
 
-export function runChecks(chamber: ChamberId, nat: Scope, circs: Scope[], cat: Catalog | null, regress: boolean, demo: boolean): Check[] | null {
-  if (demo || !nat.started) return null;
+export function runChecks(chamber: ChamberId, nat: Scope, circs: Scope[], cat: Catalog | null, regress: boolean): Check[] | null {
+  if (!nat.started) return null;
   const out: Check[] = [];
   const names = (xs: { name: string }[]) => xs.slice(0, 5).map(x => x.name).join(', ') + (xs.length > 5 ? '…' : '');
   const withData = circs.filter(s => s.mesas > 0);

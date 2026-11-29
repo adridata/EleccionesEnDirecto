@@ -6,7 +6,7 @@ App web instalable en el móvil (PWA en React) con el escrutinio provisional del
 
 - **https://adridata.github.io/EleccionesEnDirecto/** (GitHub Pages, servida desde la rama `gh-pages`).
 - **Instalarla:** en iPhone, Safari → Compartir → *Añadir a pantalla de inicio*. En Android, Chrome → ⋮ → *Instalar aplicación*.
-- **Modo demo:** añade `?demo=2023` para ver la interfaz con el provisional de 2023.
+- **Resultados de 2023:** selector «Hoy, 29-N / Elecciones de 2023». Mientras no hay escrutinio la app abre en 2023, con un aviso claro de que no son los datos de hoy, y cambia sola cuando empieza. El resultado oficial nacional del Congreso va incluido en la app (`app/src/data/congreso-2023.json`). El de cada provincia y el del Senado se descargan una vez de la API y se guardan en el móvil. `?ver=2023` fuerza esa vista.
 - `simple.html` es la primera versión: una sola página, solo el Congreso.
 
 ## Qué muestra

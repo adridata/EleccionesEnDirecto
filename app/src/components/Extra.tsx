@@ -65,7 +65,7 @@ export function Turnout({ data }: { data: ScopeResponse | null }) {
   );
 }
 
-export function DataTab({ checks, demo, started }: { checks: Check[] | null; demo: boolean; started: boolean }) {
+export function DataTab({ checks, started }: { checks: Check[] | null; started: boolean }) {
   return (
     <section className="data-tab">
       <h2 className="sec">Comprobaciones</h2>
@@ -80,7 +80,7 @@ export function DataTab({ checks, demo, started }: { checks: Check[] | null; dem
         </ul>
       ) : (
         <p className="empty">
-          {demo ? 'En la demo no se comprueba nada: los datos de 2023 por provincia que da la API están incompletos.' : started ? 'Calculando…' : 'Se activan en cuanto empiece el escrutinio.'}
+          {started ? 'Calculando…' : 'Se aplican al escrutinio de hoy y se activan en cuanto empiece.'}
         </p>
       )}
       <p className="fine">
@@ -98,11 +98,10 @@ export function DataTab({ checks, demo, started }: { checks: Check[] | null; dem
       <p><b>iPhone:</b> en Safari, botón Compartir y luego «Añadir a pantalla de inicio».</p>
       <p><b>Android:</b> en Chrome, menú ⋮ y luego «Añadir a pantalla de inicio» o «Instalar aplicación».</p>
 
-      <h2 className="sec">Modo demo</h2>
+      <h2 className="sec">Resultados de 2023</h2>
       <p>
-        {demo
-          ? <>Estás viendo el provisional de julio de 2023. <a href="./">Volver al directo</a></>
-          : <>Para ver cómo queda con datos, abre la <a href="?demo=2023">demo con el provisional de 2023</a>.</>}
+        El resultado oficial del Congreso en 2023 va incluido en la app. El de cada provincia y el del Senado se descargan una vez
+        de la API de Interior y se guardan en el móvil. Se ven con el selector «Elecciones de 2023».
       </p>
     </section>
   );

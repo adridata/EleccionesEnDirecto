@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { CHAMBERS } from '../lib/api';
-import { fmtInt, fmtPct, fmtSigned, partyInfo, type Catalog, type Party, type PartyInfo, type Scope } from '../lib/model';
+import { fmtInt, fmtPct, fmtSigned, partyInfo, type Catalog, type Mode, type Party, type PartyInfo, type Scope } from '../lib/model';
 import type { ChamberId } from '../lib/types';
 import { Hemicycle } from './Hemicycle';
 
@@ -12,8 +12,25 @@ export function rich(s: Scope, chamber: ChamberId, cat: Catalog | null): RichPar
     .sort((a, b) => b.cargos - a.cargos || b.votos - a.votos);
 }
 
-export function Count({ s }: { s: Scope }) {
+export function Count({ s, mode }: { s: Scope; mode: Mode }) {
   const partDelta = s.participacion != null && s.prevPart ? s.participacion - s.prevPart : null;
+  if (mode === 'y2023') {
+    return (
+      <section className="count" aria-label="Resultado de 2023">
+        <div className="count-main">
+          <span className="count-num year-num">2023</span>
+          <span className="count-lbl">resultado oficial del 23 de julio</span>
+        </div>
+        <dl className="facts">
+          <div><dt>Votos válidos</dt><dd>{fmtInt(s.validos)}</dd></div>
+          <div><dt>Participación</dt><dd>{fmtPct(s.participacion)}</dd></div>
+          <div><dt>En blanco</dt><dd>{fmtPct(s.pBlancos)}</dd></div>
+          <div><dt>Nulos</dt><dd>{fmtPct(s.pNulos)}</dd></div>
+        </dl>
+        <p className="fine">La participación oficial incluye a los residentes en el extranjero, por eso es más baja que la de la noche electoral.</p>
+      </section>
+    );
+  }
   return (
     <section className="count" aria-label="Estado del escrutinio">
       <div className="count-main">
@@ -39,7 +56,7 @@ export function Count({ s }: { s: Scope }) {
   );
 }
 
-export function Seats({ s, parties, chamber, national }: { s: Scope; parties: RichParty[]; chamber: ChamberId; national: boolean }) {
+export function Seats({ s, parties, chamber, national, mode }: { s: Scope; parties: RichParty[]; chamber: ChamberId; national: boolean; mode: Mode }) {
   const total = s.seats || (national ? CHAMBERS[chamber].seats : 0);
   const assigned = parties.reduce((a, p) => a + p.cargos, 0);
   const majority = national ? CHAMBERS[chamber].majority : null;
@@ -59,7 +76,7 @@ export function Seats({ s, parties, chamber, national }: { s: Scope; parties: Ri
         </ol>
       ) : null}
       <p className="seats-note">
-        {assigned} de {total} {noun} asignados
+        {mode === 'y2023' ? `${total} ${noun} en 2023` : `${assigned} de ${total} ${noun} asignados`}
         {majority ? `. Mayoría absoluta: ${majority}` : ''}
         {chamber === 'senado' && national ? '. Los parlamentos autonómicos designan después al resto de la Cámara.' : ''}
       </p>
@@ -67,7 +84,7 @@ export function Seats({ s, parties, chamber, national }: { s: Scope; parties: Ri
   );
 }
 
-export function PartyList({ parties, started, chamber }: { parties: RichParty[]; started: boolean; chamber: ChamberId }) {
+export function PartyList({ parties, started, chamber, mode }: { parties: RichParty[]; started: boolean; chamber: ChamberId; mode: Mode }) {
   const [all, setAll] = useState(false);
   if (!started) return <p className="empty">Todavía no hay votos escrutados.</p>;
   const main = parties.filter(p => p.cargos > 0 || p.pct >= 1);
@@ -112,7 +129,7 @@ export function PartyList({ parties, started, chamber }: { parties: RichParty[];
           {all ? 'Ver solo los principales' : `Ver las otras ${rest.length} candidaturas`}
         </button>
       ) : null}
-      <p className="fine">Las diferencias comparan con el provisional de julio de 2023.</p>
+      <p className="fine">{mode === 'y2023' ? 'Fuente: resultados de 2023 que publica la propia API de Interior junto a los de hoy.' : 'Las diferencias se calculan sobre el resultado oficial de julio de 2023.'}</p>
     </section>
   );
 }

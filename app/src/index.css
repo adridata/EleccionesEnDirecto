@@ -205,3 +205,18 @@ table { width: 100%; border-collapse: collapse; }
   .dot, .spin { animation: none; }
   .meter i { transition: none; }
 }
+
+/* ---------- 2023 ---------- */
+.seg.year { margin-top: 8px; background: transparent; border: 1px solid var(--rule); }
+.seg.year button { font-size: 14px; padding: 6px 10px; }
+.seg.year button[aria-pressed='true'] { background: var(--ink); color: var(--paper); box-shadow: none; }
+/* El sello deja claro, sin ambigüedad, que lo que se ve no es de hoy. */
+.stamp {
+  border: 2px solid var(--ink); border-radius: 10px; padding: 10px 12px; margin: 0 0 18px; font-size: 14px;
+  background: repeating-linear-gradient(-45deg, transparent 0 8px, color-mix(in srgb, var(--ink) 5%, transparent) 8px 16px);
+}
+.stamp b { display: block; font-size: 17px; font-weight: 850; font-stretch: 80%; }
+.year-num { font-size: 56px; letter-spacing: -0.03em; }
+.app.mode-y2023 .seats-block { outline: 2px dashed color-mix(in srgb, var(--ink) 35%, transparent); outline-offset: -2px; }
+.progress-note { margin: 0 0 10px; }
+.terr-row.partial .chips { opacity: .45; }

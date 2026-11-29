@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from './api';
-import { buildCatalog, CUR_FALLBACK, pro, type Catalog } from './model';
+import { buildCatalog, CUR_FALLBACK, PREV, pro, type Catalog } from './model';
+import catalogo from '../data/catalogo.json';
 import type { ChamberId, RawScope, ScopeResponse } from './types';
 
 export const POLL_MS = 30_000;
@@ -9,8 +10,35 @@ const ISLAND_PROVINCES = new Set(['07', '35', '38']);
 
 export interface ChamberData { nat: RawScope; circs: RawScope[]; cur: string; regress: boolean }
 
+// ---------- 2023: resultados completos por circunscripción, guardados en el móvil ----------
+const CACHE_KEY = 'eed-2023-v1';
+const scopeKey = (c: ChamberId, s: RawScope) => `${c}:${s.nivel}-${s.codigo}`;
+/** Solo se guarda lo que hace falta para pintar 2023. */
+function trim2023(s: RawScope): RawScope {
+  const e = s.escrutinio ?? {};
+  return {
+    codigo: s.codigo, nombre: s.nombre, nivel: s.nivel, numMesas: s.numMesas, id: s.id ?? null, convocatoria: s.convocatoria,
+    escrutinio: {
+      cargos: e.cargos,
+      partidos: (e.partidos ?? []).map(p => ({ codigo: p.codigo, partidosEnfrentamiento: (p.partidosEnfrentamiento ?? []).filter(x => x.convocatoria === PREV) }))
+        .filter(p => p.partidosEnfrentamiento.length),
+      escrutinioAnt: (e.escrutinioAnt ?? []).filter(x => x.convocatoria === PREV),
+    },
+  };
+}
+function readCache(): Record<string, RawScope> {
+  try { return JSON.parse(localStorage.getItem(CACHE_KEY) ?? '{}') as Record<string, RawScope>; } catch { return {}; }
+}
+function writeCache(v: Record<string, RawScope>) {
+  try { localStorage.setItem(CACHE_KEY, JSON.stringify(v)); } catch { /* sin almacenamiento: se vuelve a descargar */ }
+}
+
 export function useElection(chamber: ChamberId, detailScopeId: string | null) {
-  const [catalog, setCatalog] = useState<Catalog | null>(null);
+  // El catálogo va incluido en la app (para pintar sin conexión) y se refresca desde la API.
+  const [catalog, setCatalog] = useState<Catalog | null>(() => buildCatalog(catalogo as never));
+  const [catalogFresh, setCatalogFresh] = useState(false);
+  const [full2023, setFull2023] = useState<Record<string, RawScope>>(readCache);
+  const loading2023 = useRef(new Set<string>());
   const [data, setData] = useState<Partial<Record<ChamberId, ChamberData>>>({});
   const [turnout, setTurnout] = useState<ScopeResponse | null>(null);
   const [details, setDetails] = useState<Record<string, RawScope>>({});
@@ -27,13 +55,13 @@ export function useElection(chamber: ChamberId, detailScopeId: string | null) {
     setLoading(true);
     try {
       const s = ac.signal;
-      const catP = catalog ? Promise.resolve(null) : api.catalog(s);
+      const catP = catalogFresh ? Promise.resolve(null) : api.catalog(s).catch(() => null);
       const provP = api.night(chamber, 30, s);
       const islP = chamber === 'senado' ? api.night(chamber, 70, s).catch(() => null) : Promise.resolve(null);
       const turnP = api.turnout(s).catch(() => null);
       const detP = detailScopeId ? api.scope(chamber, detailScopeId, s).catch(() => null) : Promise.resolve(null);
       const [cat, prov, isl, turn, det] = await Promise.all([catP, provP, islP, turnP, detP]);
-      if (cat) setCatalog(buildCatalog(cat));
+      if (cat) { setCatalog(buildCatalog(cat)); setCatalogFresh(true); }
       if (turn) setTurnout(turn);
       if (det?.scope && detailScopeId) setDetails(d => ({ ...d, [`${chamber}:${detailScopeId}`]: det.scope }));
 
@@ -55,12 +83,12 @@ export function useElection(chamber: ChamberId, detailScopeId: string | null) {
       setLastFetch(new Date());
     } catch (e) {
       if ((e as Error).name !== 'AbortError') {
-        setError(navigator.onLine === false ? 'Sin conexión a internet' : (e as Error).message || 'Error de red');
+        setError(navigator.onLine === false ? 'sin conexión a internet' : e instanceof TypeError ? 'no se puede conectar con la web de Interior' : (e as Error).message || 'error de red');
       }
     } finally {
       if (inflight.current === ac) setLoading(false);
     }
-  }, [chamber, detailScopeId, catalog]);
+  }, [chamber, detailScopeId, catalogFresh]);
 
   // Sondeo cada 30 s; se pausa con la pantalla bloqueada o la pestaña oculta y se reanuda al volver.
   const refreshRef = useRef(refresh);
@@ -77,5 +105,30 @@ export function useElection(chamber: ChamberId, detailScopeId: string | null) {
     return () => { window.clearInterval(id); document.removeEventListener('visibilitychange', onVis); window.removeEventListener('online', onVis); };
   }, []);
 
-  return { catalog, data: data[chamber], turnout, details, lastFetch, error, loading, refresh };
+  /** Descarga (una sola vez) el detalle completo de 2023 de cada circunscripción, de 4 en 4. */
+  const ensure2023 = useCallback(async (c: ChamberId, circs: RawScope[]) => {
+    const todo = circs.filter(s => s.id?.scopeId && !full2023[scopeKey(c, s)] && !loading2023.current.has(scopeKey(c, s)));
+    if (!todo.length) return;
+    todo.forEach(s => loading2023.current.add(scopeKey(c, s)));
+    const queue = [...todo];
+    const worker = async () => {
+      while (queue.length) {
+        const s = queue.shift()!;
+        // Lo ya pedido no se vuelve a pedir; solo se libera si falla, para reintentarlo más tarde.
+        try {
+          const r = await api.scope(c, s.id!.scopeId);
+          if (!r?.scope) throw new Error('vacío');
+          const t = trim2023({ ...r.scope, id: s.id, nivel: s.nivel, codigo: s.codigo });
+          setFull2023(prev => { const next = { ...prev, [scopeKey(c, s)]: t }; writeCache(next); return next; });
+        } catch {
+          loading2023.current.delete(scopeKey(c, s));
+        }
+      }
+    };
+    await Promise.all([worker(), worker(), worker(), worker()]);
+  }, [full2023]);
+
+  const get2023 = useCallback((c: ChamberId, s: RawScope) => full2023[scopeKey(c, s)] ?? null, [full2023]);
+
+  return { catalog, data: data[chamber], turnout, details, lastFetch, error, loading, refresh, ensure2023, get2023 };
 }

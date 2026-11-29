@@ -1,15 +1,19 @@
 import { useEffect, useMemo, useState } from 'react';
 import { CHAMBERS } from './lib/api';
-import { fmtTime, normalize, runChecks, type Scope } from './lib/model';
+import { CUR_FALLBACK, fmtTime, normalize, runChecks, type Mode, type Scope } from './lib/model';
 import { POLL_MS, useElection } from './lib/useElection';
-import type { ChamberId } from './lib/types';
+import type { ChamberId, RawScope } from './lib/types';
 import { Count, PartyList, rich, Seats } from './components/Summary';
 import { Territories } from './components/Territories';
 import { Detail } from './components/Detail';
 import { DataTab, Turnout } from './components/Extra';
+import congreso2023 from './data/congreso-2023.json';
 
 type Tab = 'resumen' | 'territorios' | 'participacion' | 'datos';
-const DEMO = new URLSearchParams(location.search).get('demo') === '2023';
+type Pick = 'auto' | Mode;
+const Q = new URLSearchParams(location.search);
+const FORCE_2023 = Q.get('demo') === '2023' || Q.get('ver') === '2023';
+const EMBED_2023 = congreso2023 as unknown as RawScope;
 
 function readHash() {
   const h = new URLSearchParams(location.hash.slice(1));
@@ -22,27 +26,58 @@ export default function App() {
   const init = readHash();
   const [chamber, setChamber] = useState<ChamberId>(init.chamber);
   const [tab, setTab] = useState<Tab>(init.tab);
-  const [sel, setSel] = useState<string | null>(init.sel); // clave "nivel-codigo"
-
-  // Necesitamos el scopeId de la circunscripción abierta para pedir su detalle (candidatos del Senado).
+  const [sel, setSel] = useState<string | null>(init.sel); // "nivel-codigo"
+  const [pick, setPick] = useState<Pick>(FORCE_2023 ? 'y2023' : 'auto');
   const [detailId, setDetailId] = useState<string | null>(null);
-  const el = useElection(chamber, chamber === 'senado' ? detailId : null);
+  const el = useElection(chamber, detailId);
+  const cur = el.data?.cur ?? CUR_FALLBACK;
 
-  const nat = useMemo(() => (el.data ? normalize(el.data.nat, el.data.cur, DEMO) : null), [el.data]);
-  const circs = useMemo(() => (el.data ? el.data.circs.map(c => normalize(c, el.data!.cur, DEMO)) : []), [el.data]);
-  const selected: Scope | null = useMemo(() => {
+  // Estado del directo (siempre, se vea lo que se vea).
+  const liveNat = useMemo(() => (el.data ? normalize(el.data.nat, cur, 'live') : null), [el.data, cur]);
+  const liveStarted = !!liveNat?.started;
+  // Sin escrutinio todavía, la app enseña 2023; cuando empieza, cambia sola a hoy (salvo que elijas otra cosa).
+  const mode: Mode = pick === 'auto' ? (liveStarted ? 'live' : 'y2023') : pick;
+
+  const natRaw = el.data?.nat ?? (chamber === 'congreso' && mode === 'y2023' ? EMBED_2023 : null);
+  const nat = useMemo(() => (natRaw ? normalize(natRaw, cur, mode) : null), [natRaw, cur, mode]);
+
+  // 2023 por circunscripción: el mapa resumido omite partidos, así que se descarga el detalle completo de cada una.
+  const rawCircs = el.data?.circs;
+  // Solo se descarga cuando hace falta: al abrir la lista de provincias o una provincia concreta.
+  useEffect(() => {
+    if (mode !== 'y2023' || !rawCircs?.length) return;
+    if (sel) {
+      const one = rawCircs.filter(c => `${c.nivel}-${c.codigo}` === sel);
+      if (one.length) el.ensure2023(chamber, one);
+    } else if (tab === 'territorios') {
+      el.ensure2023(chamber, rawCircs);
+    }
+  }, [mode, chamber, rawCircs, sel, tab, el.ensure2023]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const { circs, complete2023 } = useMemo(() => {
+    const list = rawCircs ?? [];
+    if (mode === 'live') return { circs: list.map(c => normalize(c, cur, 'live')), complete2023: 0 };
+    let n = 0;
+    const out = list.map(c => {
+      const full = el.get2023(chamber, c);
+      if (full) n++;
+      return { ...normalize(full ?? c, cur, 'y2023'), partial: !full };
+    });
+    return { circs: out as Scope[], complete2023: n };
+  }, [rawCircs, mode, cur, chamber, el.get2023]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const selected: (Scope & { partial?: boolean }) | null = useMemo(() => {
     if (!sel) return null;
     const base = circs.find(c => `${c.nivel}-${c.key}` === sel) ?? null;
-    if (!base || chamber !== 'senado' || !base.scopeId || DEMO) return base;
+    if (!base || chamber !== 'senado' || !base.scopeId || mode !== 'live') return base;
     const det = el.details[`senado:${base.scopeId}`];
     if (!det || base.candidates.length) return base;
-    const d = normalize(det, el.data!.cur, false);
-    return { ...base, candidates: d.candidates };
-  }, [sel, circs, chamber, el.details, el.data]);
+    return { ...base, candidates: normalize(det, cur, 'live').candidates };
+  }, [sel, circs, chamber, el.details, mode, cur]);
 
   useEffect(() => {
-    setDetailId(selected?.scopeId && !selected.candidates.length ? selected.scopeId : null);
-  }, [selected?.scopeId, selected?.candidates.length]);
+    setDetailId(mode === 'live' && chamber === 'senado' && selected?.scopeId && !selected.candidates.length ? selected.scopeId : null);
+  }, [mode, chamber, selected?.scopeId, selected?.candidates.length]);
 
   useEffect(() => {
     const p = new URLSearchParams();
@@ -54,21 +89,23 @@ export default function App() {
   }, [chamber, tab, sel]);
 
   const checks = useMemo(() => {
-    if (!nat || !el.data) return null;
-    const all = selected ? circs.map(c => (c.key === selected.key && c.nivel === selected.nivel ? selected : c)) : circs;
-    return runChecks(chamber, nat, all, el.catalog, el.data.regress, DEMO);
-  }, [nat, circs, selected, chamber, el.catalog, el.data]);
+    if (!liveNat || !el.data) return null;
+    const live = el.data.circs.map(c => normalize(c, cur, 'live'));
+    const all = selected && mode === 'live' ? live.map(c => (c.key === selected.key && c.nivel === selected.nivel ? selected : c)) : live;
+    return runChecks(chamber, liveNat, all, el.catalog, el.data.regress);
+  }, [liveNat, el.data, el.catalog, selected, chamber, mode, cur]);
 
   const switchChamber = (c: ChamberId) => { setChamber(c); setSel(null); };
   const open = (s: Scope) => setSel(`${s.nivel}-${s.key}`);
   const goTab = (t: Tab) => { setTab(t); setSel(null); window.scrollTo(0, 0); };
 
-  const updated = fmtTime(nat?.fecha ?? null);
+  const updated = fmtTime(liveNat?.fecha ?? null);
   const parties = nat ? rich(nat, chamber, el.catalog) : [];
   const failing = checks?.filter(c => !c.ok).length ?? 0;
+  const total = rawCircs?.length ?? 0;
 
   return (
-    <div className={`app ${chamber}`}>
+    <div className={`app ${chamber} mode-${mode}`}>
       <header className="top">
         <div className="top-row">
           <h1>29-N <span>Generales</span></h1>
@@ -79,14 +116,12 @@ export default function App() {
           </button>
         </div>
         <p className="live" aria-live="polite">
-          {DEMO ? (
-            <>Demo con el provisional de 2023</>
-          ) : el.error ? (
+          {el.error ? (
             <>Sin actualizar: {el.error}</>
-          ) : nat?.started ? (
-            <><i className="dot" aria-hidden="true" />En directo{updated ? `, datos de las ${updated}` : ''}</>
+          ) : liveStarted ? (
+            <><i className="dot" aria-hidden="true" />Escrutinio de hoy en directo{updated ? `, datos de las ${updated}` : ''}</>
           ) : el.lastFetch ? (
-            <><i className="dot idle" aria-hidden="true" />Esperando el escrutinio. Comprobado a las {el.lastFetch.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}</>
+            <><i className="dot idle" aria-hidden="true" />El escrutinio de hoy aún no ha empezado. Comprobado a las {el.lastFetch.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}</>
           ) : (
             <>Conectando con Interior…</>
           )}
@@ -96,32 +131,47 @@ export default function App() {
             <button key={c} aria-pressed={chamber === c} onClick={() => switchChamber(c)} className={c}>{CHAMBERS[c].label}</button>
           ))}
         </div>
+        <div className="seg year" role="group" aria-label="Qué resultados ver">
+          <button aria-pressed={mode === 'live'} onClick={() => setPick('live')}>Hoy, 29-N</button>
+          <button aria-pressed={mode === 'y2023'} onClick={() => setPick('y2023')} className="y2023">Elecciones de 2023</button>
+        </div>
       </header>
 
       <main className="main">
-        {el.data?.regress ? <p className="banner">La fuente ha enviado un escrutinio con menos mesas que el anterior. Se mantiene el dato previo hasta que se corrija.</p> : null}
+        {mode === 'y2023' ? (
+          <div className="stamp" role="note">
+            <b>Resultados de 2023, no de hoy.</b> Generales del 23 de julio de 2023, resultado oficial tras el escrutinio general.
+            {pick === 'auto' && !liveStarted ? ' La app cambiará sola al escrutinio de hoy en cuanto empiece (hacia las 21:00).' : ''}
+          </div>
+        ) : null}
+        {el.data?.regress && mode === 'live' ? <p className="banner">La fuente ha enviado un escrutinio con menos mesas que el anterior. Se mantiene el dato previo hasta que se corrija.</p> : null}
         {!nat ? (
           <p className="empty">{el.error ? `No se pueden cargar los datos: ${el.error}. Se reintentará en ${POLL_MS / 1000} s.` : 'Cargando…'}</p>
         ) : selected ? (
-          <Detail s={selected} chamber={chamber} cat={el.catalog} demo={DEMO} onBack={() => setSel(null)} />
+          <Detail s={selected} chamber={chamber} cat={el.catalog} mode={mode} partial={!!selected.partial} onBack={() => setSel(null)} />
         ) : tab === 'resumen' ? (
           <>
-            {!nat.started ? (
+            {mode === 'live' && !liveStarted ? (
               <p className="banner">
                 El escrutinio empieza al cerrar los colegios. Interior publica los primeros datos hacia las 21:00 (hora peninsular), cuando cierra Canarias.
-                Mientras tanto puedes ver la <button className="inline-link" onClick={() => goTab('participacion')}>participación</button>.
+                Mientras tanto puedes ver la <button className="inline-link" onClick={() => goTab('participacion')}>participación</button> o los <button className="inline-link" onClick={() => setPick('y2023')}>resultados de 2023</button>.
               </p>
             ) : null}
-            <Count s={nat} />
-            <Seats s={nat} parties={parties} chamber={chamber} national />
-            <PartyList parties={parties} started={nat.started} chamber={chamber} />
+            <Count s={nat} mode={mode} />
+            <Seats s={nat} parties={parties} chamber={chamber} national mode={mode} />
+            <PartyList parties={parties} started={nat.started} chamber={chamber} mode={mode} />
           </>
         ) : tab === 'territorios' ? (
-          <Territories circs={circs} chamber={chamber} cat={el.catalog} onOpen={open} />
+          <>
+            {mode === 'y2023' && total && complete2023 < total ? (
+              <p className="fine progress-note">Descargando los resultados completos de 2023: {complete2023} de {total}. Solo hace falta una vez; luego quedan guardados en el móvil.</p>
+            ) : null}
+            <Territories circs={circs} chamber={chamber} cat={el.catalog} onOpen={open} />
+          </>
         ) : tab === 'participacion' ? (
           <Turnout data={el.turnout} />
         ) : (
-          <DataTab checks={checks} demo={DEMO} started={!!nat.started} />
+          <DataTab checks={checks} started={liveStarted} />
         )}
       </main>
 

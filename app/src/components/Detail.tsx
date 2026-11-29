@@ -1,9 +1,9 @@
 import { useEffect, useRef } from 'react';
-import { dhondt, fmtInt, fmtPct, partyInfo, senateRace, type Catalog, type Scope } from '../lib/model';
+import { dhondt, fmtInt, fmtPct, partyInfo, senateRace, type Catalog, type Mode, type Scope } from '../lib/model';
 import type { ChamberId } from '../lib/types';
 import { Count, PartyList, rich, Seats } from './Summary';
 
-export function Detail({ s, chamber, cat, demo, onBack }: { s: Scope; chamber: ChamberId; cat: Catalog | null; demo: boolean; onBack: () => void }) {
+export function Detail({ s, chamber, cat, mode, partial, onBack }: { s: Scope; chamber: ChamberId; cat: Catalog | null; mode: Mode; partial: boolean; onBack: () => void }) {
   const parties = rich(s, chamber, cat);
   const head = useRef<HTMLHeadingElement>(null);
   useEffect(() => { head.current?.focus(); window.scrollTo(0, 0); }, [s.key]);
@@ -15,17 +15,17 @@ export function Detail({ s, chamber, cat, demo, onBack }: { s: Scope; chamber: C
         </button>
         <h2 ref={head} tabIndex={-1}>{s.name}</h2>
       </div>
-      {demo ? <p className="banner">En la demo solo aparecen los partidos de 2023 que vuelven a presentarse aquí.</p> : null}
-      <Count s={s} />
-      <Seats s={s} parties={parties} chamber={chamber} national={false} />
-      {chamber === 'congreso' ? <LastSeat s={s} chamber={chamber} cat={cat} demo={demo} /> : <SenateBallot s={s} cat={cat} />}
-      <PartyList parties={parties} started={s.started} chamber={chamber} />
+      {mode === 'y2023' && partial ? <p className="banner">Descargando el resultado completo de 2023 de {s.name}. Mientras tanto faltan los partidos que hoy no se presentan.</p> : null}
+      <Count s={s} mode={mode} />
+      <Seats s={s} parties={parties} chamber={chamber} national={false} mode={mode} />
+      {chamber === 'congreso' ? <LastSeat s={s} chamber={chamber} cat={cat} live={mode === 'live'} /> : mode === 'live' ? <SenateBallot s={s} cat={cat} /> : <p className="fine">De 2023 la API solo da los senadores por partido, no los votos de cada candidato.</p>}
+      <PartyList parties={parties} started={s.started} chamber={chamber} mode={mode} />
     </div>
   );
 }
 
-function LastSeat({ s, chamber, cat, demo }: { s: Scope; chamber: ChamberId; cat: Catalog | null; demo: boolean }) {
-  if (demo || !s.started || !s.seats) return null;
+function LastSeat({ s, chamber, cat, live }: { s: Scope; chamber: ChamberId; cat: Catalog | null; live: boolean }) {
+  if (!live || !s.started || !s.seats) return null;
   const dh = dhondt(s.parties, s.seats, s.validos);
   if (!dh.lastCode) return null;
   const conv = s.parties[0]?.conv ?? '';
