@@ -8,6 +8,7 @@ import { Count, PartyList, rich, Seats } from './components/Summary';
 import { Territories } from './components/Territories';
 import { Detail } from './components/Detail';
 import { DataTab, Turnout } from './components/Extra';
+import { mediaHas, mediaScope, useMedia } from './lib/media';
 import { Polls } from './components/Polls';
 import congreso2023 from './data/congreso-2023.json';
 
@@ -47,11 +48,20 @@ export default function App() {
   const liveNat = useMemo(() => (el.data ? normalize(el.data.nat, cur, 'live') : null), [el.data, cur]);
   const liveStarted = !!liveNat?.started;
   // Sin escrutinio todavía, la app enseña 2023; cuando empieza, cambia sola a hoy (salvo que elijas otra cosa).
-  const mode: Mode = pick === 'auto' ? (liveStarted ? 'live' : 'y2023') : pick;
+  const media = useMedia();
+  const hasMedia = !liveStarted && mediaHas(media, chamber);
+  const mode: Mode = pick === 'auto' ? (liveStarted || hasMedia ? 'live' : 'y2023') : pick;
 
   const natRaw = el.data?.nat ?? (chamber === 'congreso' ? EMBED_2023 : SEN_PLACEHOLDER);
-  const offline = !el.data && !!el.error;
-  const nat = useMemo(() => (natRaw ? normalize(natRaw, cur, mode) : null), [natRaw, cur, mode]);
+  // Sin datos reales de Interior (en el Senado, la app pinta una estructura de reserva cuando la API falla).
+  const offline = !!el.error && (!el.data || el.data.nat === SEN_PLACEHOLDER);
+  // Sin datos de Interior, «Hoy» usa lo que recoge el agente de los medios (marcado como no oficial).
+  const prev2023 = useMemo(() => {
+    const raw = chamber === 'congreso' ? EMBED_2023 : el.data?.nat;
+    return raw ? normalize(raw, cur, 'y2023') : null;
+  }, [chamber, el.data, cur]);
+  const mediaNat = useMemo(() => (mode === 'live' && hasMedia ? mediaScope(media, chamber, el.catalog, cur, prev2023) : null), [mode, hasMedia, media, chamber, el.catalog, cur, prev2023]);
+  const nat = useMemo(() => mediaNat ?? (natRaw ? normalize(natRaw, cur, mode) : null), [mediaNat, natRaw, cur, mode]);
 
   // 2023 por circunscripción: el mapa resumido omite partidos, así que se descarga el detalle completo de cada una.
   const rawCircs = el.data?.circs ?? OFFLINE_CIRCS[chamber];
@@ -91,10 +101,10 @@ export default function App() {
 
   // Reparto de 2023 para la vista previa del hemiciclo nacional (solo en «Hoy» y sin escrutinio).
   const ghostNat = useMemo(() => {
-    if (mode !== 'live' || liveStarted) return null;
+    if (mode !== 'live' || liveStarted || mediaNat) return null;
     const raw = el.data?.nat ?? (chamber === 'congreso' ? EMBED_2023 : null);
     return raw ? rich(normalize(raw, cur, 'y2023'), chamber, el.catalog) : null;
-  }, [mode, liveStarted, el.data, chamber, cur, el.catalog]);
+  }, [mode, liveStarted, el.data, chamber, cur, el.catalog, mediaNat]);
 
   const selected: (Scope & { partial?: boolean }) | null = useMemo(() => {
     if (!sel) return null;
@@ -190,7 +200,20 @@ export default function App() {
             {pick === 'auto' && !liveStarted && !offline ? ' La app cambiará sola al escrutinio de hoy en cuanto empiece (hacia las 21:00).' : ''}
           </div>
         ) : null}
-        {offline ? (
+        {mediaNat && !selected && (tab === 'resumen' || tab === 'encuestas') ? (
+          <div className="stamp media" role="note">
+            <b>Escrutinio según los medios, no oficial.</b>
+            {media?.escrutado != null ? `Con el ${media.escrutado.toLocaleString('es-ES')} % escrutado` : 'Último dato'}{media?.hora ? `, a las ${media.hora}` : ''}.
+            {' '}Lo recoge un agente cada media hora de lo que publican los medios, porque la web de Interior no deja leer sus datos desde otras webs.
+            {media?.fuentes?.length ? (
+              <span className="media-src"> Fuentes: {media.fuentes.filter(f => /^https:\/\//.test(f.url)).map((f, i) => (
+                <span key={f.url}>{i ? ', ' : ''}<a href={f.url} target="_blank" rel="noopener noreferrer">{f.medio}</a></span>
+              ))}.</span>
+            ) : null}
+            {media?.nota ? <span className="media-src"> {media.nota}</span> : null}
+          </div>
+        ) : null}
+        {offline && !mediaNat ? (
           <p className="banner">
             <b>El escrutinio en directo no se puede ver aquí:</b> el Ministerio del Interior no permite que otras webs lean sus datos.
             Síguelo en la <a href="https://resultados.29neleccionesgenerales.es" target="_blank" rel="noopener noreferrer">web oficial de resultados</a>.
@@ -204,13 +227,17 @@ export default function App() {
           <Detail s={selected} chamber={chamber} cat={el.catalog} mode={mode} partial={!!selected.partial} blocked={offline} onBack={() => setSel(null)} />
         ) : tab === 'resumen' ? (
           <>
-            {mode === 'live' && !liveStarted ? (
+            {mode === 'live' && !liveStarted && !mediaNat ? (
               <p className="banner">
                 El escrutinio empieza al cerrar los colegios. Interior publica los primeros datos hacia las 21:00 (hora peninsular), cuando cierra Canarias.
                 Mientras tanto puedes ver la <button className="inline-link" onClick={() => goTab('participacion')}>participación</button> o los <span className="nowrap"><button className="inline-link" onClick={() => setPick('y2023')}>resultados de 2023</button>.</span>
               </p>
             ) : null}
-            <Count s={nat} mode={mode} />
+            {mode === 'y2023' && !nat.parties.length ? (
+              <p className="empty">El resultado de 2023 {chamber === 'senado' ? 'del Senado ' : ''}se lee de la API de Interior, que ahora no se puede consultar desde esta web.</p>
+            ) : (
+              <Count s={nat} mode={mode} />
+            )}
             <Seats s={nat} parties={parties} chamber={chamber} national mode={mode} ghost={ghostNat} />
             <PartyList parties={parties} started={nat.started} chamber={chamber} mode={mode} />
           </>
@@ -230,7 +257,7 @@ export default function App() {
         ) : tab === 'encuestas' ? (
           <>
             {chamber === 'senado' ? <p className="fine">Las encuestas predicen el Congreso; aquí se muestran siempre las del Congreso.</p> : null}
-            <Polls live={liveNat && chamber === 'congreso' ? rich(liveNat, 'congreso', el.catalog) : []} liveStarted={liveStarted && chamber === 'congreso'} mesasPct={liveNat?.mesasPct ?? 0} cat={el.catalog} cur={cur} />
+            <Polls live={chamber === 'congreso' && (liveStarted ? liveNat : mediaNat) ? rich((liveStarted ? liveNat : mediaNat)!, 'congreso', el.catalog) : []} liveStarted={chamber === 'congreso' && (liveStarted || !!mediaNat)} mesasPct={(liveStarted ? liveNat?.mesasPct : mediaNat?.mesasPct) ?? 0} cat={el.catalog} cur={cur} />
           </>
         ) : tab === 'participacion' ? (
           <Turnout data={el.turnout} />

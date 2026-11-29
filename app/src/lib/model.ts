@@ -49,7 +49,7 @@ export function buildCatalog(raw: CatalogResponse): Catalog {
 export function partyInfo(cat: Catalog | null, chamber: ChamberId, code: string, conv: string, nivel: number): PartyInfo {
   const c = cat?.[CHAMBERS[chamber].elec]?.[conv];
   const p = c ? (nivel === 1 ? c.byAgr[code] ?? c.byKey[code] : c.byKey[code] ?? c.byAgr[code]) : undefined;
-  return p ?? { siglas: `Candidatura ${code}`, nombre: '', color: '#8a8f98', agr: code };
+  return p ?? { siglas: code.startsWith('?') ? code.slice(1) : `Candidatura ${code}`, nombre: '', color: '#8a8f98', agr: code };
 }
 
 // ---------- normalización ----------

@@ -47,7 +47,7 @@ export function Count({ s, mode }: { s: Scope; mode: Mode }) {
         <i style={{ width: `${Math.min(100, s.mesasPct)}%` }} />
       </div>
       <dl className="facts">
-        <div><dt>Mesas</dt><dd>{fmtInt(s.mesas)} de {fmtInt(s.numMesas)}</dd></div>
+        <div><dt>Mesas</dt><dd>{s.numMesas ? `${fmtInt(s.mesas)} de ${fmtInt(s.numMesas)}` : '–'}</dd></div>
         <div>
           <dt>Participación</dt>
           <dd>
@@ -103,7 +103,7 @@ export function PartyList({ parties, started, chamber, mode }: { parties: RichPa
   const main = parties.filter(p => p.cargos > 0 || p.pct >= 1);
   const rest = parties.filter(p => !(p.cargos > 0 || p.pct >= 1) && p.votos > 0);
   const shown = all ? [...main, ...rest] : main;
-  const max = Math.max(1, ...parties.map(p => p.pct));
+  const max = Math.max(1, ...parties.map(p => p.pct).filter(Number.isFinite));
   return (
     <section>
       <table className="parties">
@@ -117,16 +117,16 @@ export function PartyList({ parties, started, chamber, mode }: { parties: RichPa
         <tbody>
           {shown.map(p => {
             const ds = p.prev ? p.cargos - p.prev.cargos : null;
-            const dp = p.prev ? p.pct - p.prev.pct : null;
+            const dp = p.prev && Number.isFinite(p.pct) ? p.pct - p.prev.pct : null;
             return (
               <tr key={p.code} style={{ ['--pc' as string]: p.info.color }}>
                 <th scope="row" className="p-name">
                   <span className="p-siglas" title={p.info.nombre}>{p.info.siglas}</span>
-                  <span className="p-bar" style={{ width: `${(p.pct / max) * 100}%` }} />
+                  <span className="p-bar" style={{ width: `${Number.isFinite(p.pct) ? (p.pct / max) * 100 : 0}%` }} />
                 </th>
                 <td className="num">
                   <span className="p-pct">{fmtPct(p.pct)}</span>
-                  <span className="p-votes">{fmtInt(p.votos)}{dp != null ? <span className={dp >= 0 ? 'up' : 'down'}> {fmtSigned(dp, 1, ' pt')}</span> : null}</span>
+                  <span className="p-votes">{Number.isFinite(p.votos) ? fmtInt(p.votos) : null}{dp != null ? <span className={dp >= 0 ? 'up' : 'down'}> {fmtSigned(dp, 1, ' pt')}</span> : null}</span>
                 </td>
                 <td className="num">
                   <span className="p-seats">{p.cargos}</span>

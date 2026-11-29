@@ -85,3 +85,21 @@ La pestaña **Encuestas** lee `encuestas.json`, que está junto a la app (en la 
 - `voto` es opcional.
 - `verificada: false` marca las cifras tomadas de otro medio que las cita, no de la fuente original.
 - Las siglas se emparejan con el catálogo oficial de partidos para el color y la comparación. Si no casan, se puede indicar `agr` con el código de agrupación.
+
+## Escrutinio según los medios
+
+La web de Interior no deja leer su API desde otras webs (comprobado desde `github.io` y `raw.githack.com`, también con ficheros estáticos). Por eso, mientras no haya datos oficiales legibles, la vista «Hoy» puede mostrar lo que publican los medios durante el recuento, leído de `escrutinio-medios.json` (fuente: `app/public/escrutinio-medios.json`):
+
+```json
+{
+  "actualizado": "2026-11-29T21:50:00+01:00",
+  "hora": "21:50",
+  "escrutado": 62.4,
+  "nota": "Texto opcional",
+  "fuentes": [{ "medio": "…", "url": "https://…" }],
+  "congreso": { "partidos": [{ "siglas": "PP", "escanos": 140, "voto": 33.9 }] },
+  "senado": { "partidos": [] }
+}
+```
+
+La app lo marca siempre como «según los medios, no oficial», con la hora, el % escrutado y las fuentes. Las encuestas se comparan con esos datos. Si algún día la API de Interior se puede leer, los datos oficiales tienen prioridad automáticamente.
