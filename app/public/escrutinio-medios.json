@@ -1,9 +1,25 @@
 {
-  "nota": null,
-  "actualizado": null,
-  "hora": null,
-  "escrutado": null,
+  "actualizado": "2026-11-29T21:12:00+01:00",
+  "hora": "21:12",
+  "escrutado": 6.79,
+  "participacion": null,
+  "nota": "Dato de un post de X con el formato de Electomanía, pegado por Adri; sin contrastar con una segunda fuente. Con poco escrutado, el reparto cambia mucho durante la noche.",
   "fuentes": [],
-  "congreso": { "partidos": [] },
+  "congreso": {
+    "partidos": [
+      { "siglas": "PP", "agr": "7", "escanos": 122, "voto": 30.1 },
+      { "siglas": "PSOE", "agr": "1", "escanos": 115, "voto": 30.6 },
+      { "siglas": "VOX", "agr": "6", "escanos": 50, "voto": 13.4 },
+      { "siglas": "ERC", "agr": "43", "escanos": 11, "voto": 1.9 },
+      { "siglas": "FA", "agr": "13", "escanos": 10, "voto": 3.3 },
+      { "siglas": "EH BILDU", "agr": "133", "escanos": 8, "voto": 7.9 },
+      { "siglas": "JxCat", "agr": "42", "escanos": 5, "voto": 1.0 },
+      { "siglas": "ADELANTE ANDALUCÍA", "agr": "4", "escanos": 4, "voto": 1.1 },
+      { "siglas": "EAJ-PNV", "agr": "70", "escanos": 3, "voto": 4.7 },
+      { "siglas": "Compromís-FV", "escanos": 3, "voto": 1.1 },
+      { "siglas": "BNG", "agr": "109", "escanos": 2, "voto": 1.1 },
+      { "siglas": "SALF", "agr": "3", "escanos": 0, "voto": 1.1 }
+    ]
+  },
   "senado": { "partidos": [] }
 }
