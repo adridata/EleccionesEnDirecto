@@ -95,6 +95,7 @@ La web de Interior no deja leer su API desde otras webs (comprobado desde `githu
   "actualizado": "2026-11-29T21:50:00+01:00",
   "hora": "21:50",
   "escrutado": 62.4,
+  "participacion": 70.1,
   "nota": "Texto opcional",
   "fuentes": [{ "medio": "…", "url": "https://…" }],
   "congreso": { "partidos": [{ "siglas": "PP", "escanos": 140, "voto": 33.9 }] },

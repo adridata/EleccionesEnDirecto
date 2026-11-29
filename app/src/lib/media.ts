@@ -13,6 +13,7 @@ export interface MediaFile {
   actualizado?: string | null;
   hora?: string | null;
   escrutado?: number | null;
+  participacion?: number | null;
   nota?: string;
   fuentes?: { medio: string; url: string }[];
   congreso?: { partidos: MediaParty[] } | null;
@@ -61,7 +62,7 @@ export function mediaScope(m: MediaFile | null, chamber: ChamberId, cat: Catalog
   });
   return {
     key: '1', scopeId: null, name: 'España', nivel: 1, numMesas: 0, seats: CHAMBERS[chamber].seats,
-    mesas: 0, mesasPct: m?.escrutado ?? 0, participacion: null, prevPart: null,
+    mesas: 0, mesasPct: m?.escrutado ?? 0, participacion: m?.participacion ?? null, prevPart: null, // la oficial de 2023 incluye el voto exterior: no es comparable
     validos: 0, blancos: 0, nulos: 0, votosPartidos: 0, pBlancos: NaN, pNulos: NaN,
     fecha: null, parties, candidates: [], started: true,
   };
