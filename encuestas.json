@@ -1,5 +1,191 @@
 {
-  "nota": "Encuestas y sondeos a pie de urna. No se publican cifras antes de las 20:00 del 29-N (art. 69.7 LOREG).",
-  "actualizado": null,
-  "encuestas": []
+  "nota": "Últimas previsiones publicadas por cada encuestadora antes de la votación. Cifras tomadas de medios y agregadores que las citan, no contrastadas con el documento original.",
+  "actualizado": "29-11-2026 15:50",
+  "encuestas": [
+    {
+      "id": "cis-3584",
+      "medio": "CIS (estudio 3584)",
+      "encuestadora": "CIS",
+      "tipo": "encuesta",
+      "publicada": "2026-11-12",
+      "campo": "7-30 oct",
+      "muestra": 45074,
+      "fuente": "https://www.cis.es/documents/d/guest/3584_estimacion-pdf",
+      "verificada": false,
+      "partidos": [
+        {
+          "siglas": "PSOE",
+          "escanos": [
+            134,
+            143
+          ],
+          "voto": 33.3
+        },
+        {
+          "siglas": "PP",
+          "escanos": [
+            98,
+            106
+          ],
+          "voto": 25.5
+        },
+        {
+          "siglas": "VOX",
+          "escanos": [
+            57,
+            65
+          ],
+          "voto": 18.4
+        }
+      ]
+    },
+    {
+      "id": "gad3-2211",
+      "medio": "GAD3 (medio sin confirmar)",
+      "encuestadora": "GAD3",
+      "tipo": "encuesta",
+      "publicada": "2026-11-22",
+      "fuente": "https://www.electografica.com/2026/11/encuesta-gad3-261122.html",
+      "verificada": false,
+      "partidos": [
+        {
+          "siglas": "PP",
+          "escanos": 131,
+          "voto": 31.1
+        },
+        {
+          "siglas": "PSOE",
+          "escanos": 110,
+          "voto": 28.4
+        },
+        {
+          "siglas": "VOX",
+          "escanos": 63,
+          "voto": 18.1
+        }
+      ]
+    },
+    {
+      "id": "40db-2311",
+      "medio": "El País / Cadena SER",
+      "encuestadora": "40dB",
+      "tipo": "encuesta",
+      "publicada": "2026-11-23",
+      "campo": "10-21 nov",
+      "muestra": 7500,
+      "fuente": "https://www.democrata.es/encuestas/elecciones-generales/tracking-encuesta-29n-hoy-40db-23-noviembre-2026/",
+      "verificada": false,
+      "partidos": [
+        {
+          "siglas": "PP",
+          "escanos": 130,
+          "voto": 31.8
+        },
+        {
+          "siglas": "PSOE",
+          "escanos": 124,
+          "voto": 30.9
+        },
+        {
+          "siglas": "VOX",
+          "escanos": 57,
+          "voto": 17.3
+        }
+      ]
+    },
+    {
+      "id": "sigmados-2311",
+      "medio": "El Mundo",
+      "encuestadora": "Sigma Dos",
+      "tipo": "encuesta",
+      "publicada": "2026-11-23",
+      "fuente": "https://electomania.es/encuesta-sigma-dos-23-nov-pp-y-vox-entran-en-los-ultimos-dias-de-campana-con-una-mayoria-asentada-entre-182-y-193-diputados/",
+      "verificada": false,
+      "partidos": [
+        {
+          "siglas": "PP",
+          "escanos": [
+            124,
+            130
+          ],
+          "voto": 31.9
+        },
+        {
+          "siglas": "PSOE",
+          "escanos": [
+            114,
+            120
+          ],
+          "voto": 28.6
+        },
+        {
+          "siglas": "VOX",
+          "escanos": 60,
+          "voto": 17.8
+        }
+      ]
+    },
+    {
+      "id": "ncreport-2311",
+      "medio": "La Razón",
+      "encuestadora": "NC Report",
+      "tipo": "encuesta",
+      "publicada": "2026-11-23",
+      "campo": "16-20 nov",
+      "muestra": 1000,
+      "fuente": "https://www.electografica.com/2026/11/encuesta-nc-report-261123.html",
+      "verificada": false,
+      "partidos": [
+        {
+          "siglas": "PP",
+          "escanos": [
+            130,
+            133
+          ],
+          "voto": 31.9
+        },
+        {
+          "siglas": "PSOE",
+          "escanos": [
+            108,
+            111
+          ],
+          "voto": 27.2
+        },
+        {
+          "siglas": "VOX",
+          "escanos": [
+            64,
+            66
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sociometrica-2311",
+      "medio": "El Español",
+      "encuestadora": "SocioMétrica",
+      "tipo": "encuesta",
+      "publicada": "2026-11-23",
+      "fuente": "https://electomania.es/encuesta-sociometrica-23-nov-feijoo-y-sanchez-al-alza-con-3-puntos-y-20-escanos-a-favor-del-pp/",
+      "verificada": false,
+      "partidos": [
+        {
+          "siglas": "PP",
+          "escanos": 133,
+          "voto": 32.0
+        },
+        {
+          "siglas": "PSOE",
+          "escanos": 115,
+          "voto": 29.0
+        },
+        {
+          "siglas": "VOX",
+          "escanos": 61,
+          "voto": 18.1
+        }
+      ]
+    }
+  ]
 }
